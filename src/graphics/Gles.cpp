@@ -4,6 +4,8 @@
 #include <SDL_error.h>
 #include <SDL_timer.h>
 #include <SDL_video.h>
+#include <algorithm>
+#include <cmath>
 
 #include "AnmManager.hpp"
 #include "GameWindow.hpp"
@@ -299,7 +301,54 @@ void GlesGraphics::GetViewport(ZunViewport &viewport)
 void GlesGraphics::SetViewport(const ZunViewport &viewport)
 {
     this->viewport = viewport;
-    glViewport(viewport.x, 480 - (viewport.y + viewport.height), viewport.width, viewport.height);
+
+    // The game always renders a 640x480 logical image. Scale that image into the
+    // largest 4:3 rectangle that fits the drawable and letterbox/pillarbox the rest.
+    i32 drawableWidth = 640;
+    i32 drawableHeight = 480;
+    if (g_GameWindow.window != NULL)
+    {
+        SDL_GL_GetDrawableSize(g_GameWindow.window, &drawableWidth, &drawableHeight);
+    }
+    if (drawableWidth <= 0 || drawableHeight <= 0)
+    {
+        drawableWidth = 640;
+        drawableHeight = 480;
+    }
+
+    const f32 scale =
+        std::min((f32)drawableWidth / (f32)GAME_WINDOW_WIDTH, (f32)drawableHeight / (f32)GAME_WINDOW_HEIGHT);
+    const i32 gameWidth = (i32)std::lround((f32)GAME_WINDOW_WIDTH * scale);
+    const i32 gameHeight = (i32)std::lround((f32)GAME_WINDOW_HEIGHT * scale);
+    const i32 gameX = (drawableWidth - gameWidth) / 2;
+    const i32 gameY = (drawableHeight - gameHeight) / 2;
+
+    const i32 x = gameX + (i32)std::lround((f32)viewport.x * scale);
+    const i32 y =
+        gameY + (i32)std::lround((f32)(GAME_WINDOW_HEIGHT - (viewport.y + viewport.height)) * scale);
+    const i32 width = (i32)std::lround((f32)viewport.width * scale);
+    const i32 height = (i32)std::lround((f32)viewport.height * scale);
+
+    glViewport(x, y, width, height);
+    glScissor(x, y, width, height);
+    glEnable(GL_SCISSOR_TEST);
+}
+
+void GlesGraphics::ClearLetterbox()
+{
+    GLboolean scissorEnabled = glIsEnabled(GL_SCISSOR_TEST);
+    GLfloat oldClearColor[4];
+    glGetFloatv(GL_COLOR_CLEAR_VALUE, oldClearColor);
+
+    glDisable(GL_SCISSOR_TEST);
+    glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
+    glClear(GL_COLOR_BUFFER_BIT);
+    glClearColor(oldClearColor[0], oldClearColor[1], oldClearColor[2], oldClearColor[3]);
+
+    if (scissorEnabled)
+    {
+        glEnable(GL_SCISSOR_TEST);
+    }
 }
 
 void GlesGraphics::Enable(Capabilities cap)

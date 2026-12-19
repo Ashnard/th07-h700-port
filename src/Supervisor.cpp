@@ -27,7 +27,7 @@
 #include "graphics/ZunGraphics.hpp"
 #include "pbg4/Pbg4Archive.hpp"
 
-ControllerMapping g_ControllerMapping = {0, 1, 2, 4, -1, -1, -1, -1, 3};
+ControllerMapping g_ControllerMapping = {0, 2, 1, 7, -1, -1, -1, -1, 5};
 
 u16 g_CurFrameRawInput;
 u16 g_CurFrameGameInput;

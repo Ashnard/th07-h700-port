@@ -9,7 +9,8 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 find_package(SDL2 REQUIRED)
 find_package(SDL2_ttf REQUIRED)
 find_package(SDL2_image REQUIRED)
-find_package(OpenGL COMPONENTS GLES3 REQUIRED)
+find_package(PkgConfig REQUIRED)
+pkg_check_modules(GLES REQUIRED IMPORTED_TARGET glesv2)
 
 set(SOURCES
     src/AnmManager.cpp
@@ -54,4 +55,22 @@ add_executable(th07 ${SOURCES})
 
 target_include_directories(th07 PRIVATE src src/pbg4)
 
-target_link_libraries(th07 PRIVATE SDL2::SDL2 SDL2_ttf::SDL2_ttf SDL2_image::SDL2_image OpenGL::GLES3)
+# The source includes <SDL2/SDL.h>. With a custom SDL2 prefix the imported target's
+# include directory is <prefix>/include/SDL2, so also expose its parent.
+foreach(SDL2_TARGET SDL2::SDL2 SDL2_ttf::SDL2_ttf SDL2_image::SDL2_image)
+    get_target_property(SDL2_TARGET_INCLUDE_DIRS ${SDL2_TARGET} INTERFACE_INCLUDE_DIRECTORIES)
+    if(SDL2_TARGET_INCLUDE_DIRS)
+        foreach(SDL2_INCLUDE_DIR ${SDL2_TARGET_INCLUDE_DIRS})
+            get_filename_component(SDL2_PARENT_INCLUDE "${SDL2_INCLUDE_DIR}" DIRECTORY)
+            target_include_directories(th07 PRIVATE "${SDL2_PARENT_INCLUDE}")
+        endforeach()
+    endif()
+endforeach()
+
+target_link_libraries(th07 PRIVATE SDL2::SDL2 SDL2_ttf::SDL2_ttf SDL2_image::SDL2_image PkgConfig::GLES)
+
+# Keep the C++ runtime out of the package where possible; the H700 images may
+# not carry a matching libstdc++.
+if(UNIX AND NOT APPLE)
+    target_link_options(th07 PRIVATE -static-libstdc++ -static-libgcc)
+endif()

@@ -10,6 +10,28 @@
 
 static TTF_Font *g_Font = nullptr;
 
+// Prefer the original MS Gothic when the user supplies it, then fall back to the
+// bundled OFL-licensed Noto Sans JP. On NextUI/muOS there is no system MS Gothic.
+static TTF_Font *OpenGameFont(i32 pointSize)
+{
+    static const char *fontPaths[] = {
+        "msgothic.ttc",
+        "NotoSansJP-Regular.ttf",
+        "NotoSansJP-Regular.otf",
+        nullptr,
+    };
+
+    for (i32 i = 0; fontPaths[i] != nullptr; i++)
+    {
+        TTF_Font *font = TTF_OpenFont(fontPaths[i], pointSize);
+        if (font != nullptr)
+        {
+            return font;
+        }
+    }
+    return nullptr;
+}
+
 // stolen from
 // https://stackoverflow.com/questions/3404199/how-to-find-out-the-encoding-of-a-file-c-sharp/3404317#3404317
 bool IsUtf8(const char *string)
@@ -211,7 +233,7 @@ ZunResult TextHelper::CreateTextBuffer()
         return ZUN_ERROR;
     }
 
-    g_Font = TTF_OpenFont("msgothic.ttc", 10);
+    g_Font = OpenGameFont(10);
     if (!g_Font)
     {
         g_GameErrorContext.Log("TTF_OpenFont fail : %s\n", TTF_GetError());
@@ -240,7 +262,7 @@ void TextHelper::RenderTextToTextureBold(i32 xPos, i32 yPos, i32 spriteWidth, i3
 
     if (!g_Font)
     {
-        g_Font = TTF_OpenFont("msgothic.ttc", 10);
+        g_Font = OpenGameFont(10);
         if (!g_Font)
         {
             g_GameErrorContext.Fatal("TTF_OpenFont fail : %s\n", TTF_GetError());

@@ -145,6 +145,7 @@ class ZunGraphics
     virtual void SetClearColor(ZunColor color) = 0;
     virtual void SetAlphaTestRef(u8 ref) = 0;
     virtual void Clear(u32 clearBits) = 0;
+    virtual void ClearLetterbox() = 0;
     virtual GfxTextureHandle CreateTexture() = 0;
     virtual void BindTexture(GfxTextureHandle handle) = 0;
     virtual void DeleteTexture(GfxTextureHandle handle) = 0;

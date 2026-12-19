@@ -1,4 +1,6 @@
 #include <SDL2/SDL.h>
+#include <SDL2/SDL_gamecontroller.h>
+#include <csignal>
 #include <cstdio>
 
 // pull in gameerrorcontext::flush before anmmanager::releasesurfaces
@@ -15,6 +17,36 @@
 #include "ZunResult.hpp"
 #include "dxutil.hpp"
 
+static volatile std::sig_atomic_t g_QuitRequested = 0;
+
+static void HandleQuitSignal(int)
+{
+    g_QuitRequested = 1;
+}
+
+// PortMaster exit combo: Menu(Guide)+Start (F12+Esc) or Back/Select+Start (Home+Esc).
+static bool IsExitHotkeyPressed()
+{
+    const Uint8 *keys = SDL_GetKeyboardState(NULL);
+    if (keys != NULL && keys[SDL_SCANCODE_ESCAPE] &&
+        (keys[SDL_SCANCODE_F12] || keys[SDL_SCANCODE_HOME]))
+    {
+        return true;
+    }
+
+    if (g_Supervisor.controller != NULL)
+    {
+        if ((SDL_GameControllerGetButton(g_Supervisor.controller, SDL_CONTROLLER_BUTTON_GUIDE) ||
+             SDL_GameControllerGetButton(g_Supervisor.controller, SDL_CONTROLLER_BUTTON_BACK)) &&
+            SDL_GameControllerGetButton(g_Supervisor.controller, SDL_CONTROLLER_BUTTON_START))
+        {
+            return true;
+        }
+    }
+
+    return false;
+}
+
 void AnmManager::TakeScreenshotIfRequested()
 {
     if (this->screenshotTextureId >= 0)
@@ -30,6 +62,9 @@ int main(int argc, char *argv[])
 {
     (void)argc;
     (void)argv;
+
+    std::signal(SIGINT, HandleQuitSignal);
+    std::signal(SIGTERM, HandleQuitSignal);
 
     i32 res;
 
@@ -80,6 +115,12 @@ start:
     g_GameWindow.curFrame = -30;
     while (!g_GameWindow.isAppClosing)
     {
+        if (g_QuitRequested || IsExitHotkeyPressed())
+        {
+            g_GameWindow.isAppClosing = true;
+            break;
+        }
+
         SDL_Event e;
 
         while (SDL_PollEvent(&e))

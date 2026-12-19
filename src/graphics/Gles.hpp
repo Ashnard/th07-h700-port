@@ -46,6 +46,7 @@ class GlesGraphics : public ZunGraphics
     void SetClearColor(ZunColor color) override;
     void SetAlphaTestRef(u8 ref) override;
     void Clear(u32 clearBits) override;
+    void ClearLetterbox() override;
 
     GfxTextureHandle CreateTexture() override;
     void BindTexture(GfxTextureHandle handle) override;

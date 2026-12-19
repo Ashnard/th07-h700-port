@@ -1,0 +1,34 @@
+{
+  "version": 4,
+  "name": "th07-muos.zip",
+  "items": [
+    "Touhou 7.sh",
+    "th07"
+  ],
+  "items_opt": [],
+  "attr": {
+    "title": "Touhou 7: Perfect Cherry Blossom (muOS/Knulli)",
+    "porter": [
+      "bearpunk"
+    ],
+    "desc": "Touhou 7: Perfect Cherry Blossom, running through the cross-platform SDL2/OpenGL ES port. Requires your own Japanese 1.00b th07.dat and thbgm.dat.",
+    "desc_md": null,
+    "inst": "Copy th07.dat and thbgm.dat from your own Touhou 7 v1.00b installation into /roms/ports/th07/. Noto Sans JP is included; optional msgothic.ttc. Menu+Start exits cleanly and saves th07.cfg.",
+    "inst_md": null,
+    "genres": [
+      "arcade",
+      "action"
+    ],
+    "image": null,
+    "rtr": false,
+    "exp": false,
+    "runtime": [],
+    "store": [],
+    "availability": "full",
+    "reqs": [],
+    "arch": [
+      "aarch64"
+    ],
+    "min_glibc": "2.34"
+  }
+}

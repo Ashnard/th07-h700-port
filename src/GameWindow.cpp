@@ -68,6 +68,11 @@ RenderResult GameWindow::Render()
         return RENDER_RESULT_KEEP_RUNNING;
     }
 
+    if (g_Supervisor.gfxDevice != NULL)
+    {
+        g_Supervisor.gfxDevice->ClearLetterbox();
+    }
+
     if (this->curFrame == 0)
     {
     begin_loop:
@@ -180,7 +185,7 @@ ZunResult GameWindow::CreateGameWindow()
     u32 flags = SDL_WINDOW_SHOWN | SDL_WINDOW_OPENGL;
     if (!g_Supervisor.cfg.windowed)
     {
-        flags |= SDL_WINDOW_FULLSCREEN;
+        flags |= SDL_WINDOW_FULLSCREEN_DESKTOP;
     }
 
     g_GameWindow.isAppActive = 1;
