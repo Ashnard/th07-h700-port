@@ -431,10 +431,15 @@ ZunResult SoundPlayer::Release()
 
     StopBGM();
 
-    ma_device_uninit(this->device);
-    SAFE_DELETE(this->device);
+    // The engine uses the separately allocated device without owning it.
+    // Tear down the engine first so it can stop the still-valid device, then
+    // uninitialize the device. (Upstream reallyportable commit 7f16bd4 dropped
+    // the engine cleanup to fix a free/delete mismatch; this keeps the cleanup
+    // in the correct order instead of leaking the engine.)
     ma_engine_uninit(this->engine);
     SAFE_DELETE(this->engine);
+    ma_device_uninit(this->device);
+    SAFE_DELETE(this->device);
     for (i = 0; i < ARRAY_SIZE_SIGNED(this->bgmPreloadData); i++)
     {
         SAFE_FREE(this->bgmPreloadData[i]);

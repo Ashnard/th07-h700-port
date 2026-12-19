@@ -6,10 +6,10 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
-find_package(SDL2 REQUIRED)
-find_package(SDL2_ttf REQUIRED)
-find_package(SDL2_image REQUIRED)
 find_package(PkgConfig REQUIRED)
+pkg_check_modules(SDL2 REQUIRED IMPORTED_TARGET sdl2>=2.0.16)
+pkg_check_modules(SDL2_ttf REQUIRED IMPORTED_TARGET SDL2_ttf>=2.0.18)
+pkg_check_modules(SDL2_image REQUIRED IMPORTED_TARGET SDL2_image)
 pkg_check_modules(GLES REQUIRED IMPORTED_TARGET glesv2)
 
 set(SOURCES
@@ -57,7 +57,7 @@ target_include_directories(th07 PRIVATE src src/pbg4)
 
 # The source includes <SDL2/SDL.h>. With a custom SDL2 prefix the imported target's
 # include directory is <prefix>/include/SDL2, so also expose its parent.
-foreach(SDL2_TARGET SDL2::SDL2 SDL2_ttf::SDL2_ttf SDL2_image::SDL2_image)
+foreach(SDL2_TARGET PkgConfig::SDL2 PkgConfig::SDL2_ttf PkgConfig::SDL2_image)
     get_target_property(SDL2_TARGET_INCLUDE_DIRS ${SDL2_TARGET} INTERFACE_INCLUDE_DIRECTORIES)
     if(SDL2_TARGET_INCLUDE_DIRS)
         foreach(SDL2_INCLUDE_DIR ${SDL2_TARGET_INCLUDE_DIRS})
@@ -67,7 +67,7 @@ foreach(SDL2_TARGET SDL2::SDL2 SDL2_ttf::SDL2_ttf SDL2_image::SDL2_image)
     endif()
 endforeach()
 
-target_link_libraries(th07 PRIVATE SDL2::SDL2 SDL2_ttf::SDL2_ttf SDL2_image::SDL2_image PkgConfig::GLES)
+target_link_libraries(th07 PRIVATE PkgConfig::SDL2 PkgConfig::SDL2_ttf PkgConfig::SDL2_image PkgConfig::GLES)
 
 # Keep the C++ runtime out of the package where possible; the H700 images may
 # not carry a matching libstdc++.

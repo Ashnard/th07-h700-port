@@ -193,5 +193,10 @@ u16 Controller::GetInput()
 
 void Controller::ResetKeyboard()
 {
+#if SDL_VERSION_ATLEAST(2, 24, 0)
     SDL_ResetKeyboard();
+#else
+    // SDL_ResetKeyboard was added in SDL 2.24. This is only called once at
+    // startup before the event loop, when SDL's keyboard state is already clear.
+#endif
 }
