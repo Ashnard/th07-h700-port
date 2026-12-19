@@ -24,7 +24,9 @@ static void HandleQuitSignal(int)
     g_QuitRequested = 1;
 }
 
-// PortMaster exit combo: Menu(Guide)+Start (F12+Esc) or Back/Select+Start (Home+Esc).
+// PortMaster exit combo: Menu(Guide)+Start (F12+Esc); native controller
+// Guide/Back+Start is checked below too. Back/Select maps to Esc (pause), and
+// Home+Esc remains accepted for a physical keyboard.
 static bool IsExitHotkeyPressed()
 {
     const Uint8 *keys = SDL_GetKeyboardState(NULL);

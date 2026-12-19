@@ -118,13 +118,20 @@ ZunGraphics *GlesGraphics::Init()
     SDL_GLContext ctx = SDL_GL_CreateContext(g_GameWindow.window);
     if (!ctx)
     {
-        delete gfx;
         Supervisor::DebugPrint("gles renderer create failed: %s\n", SDL_GetError());
+        delete gfx;
         return nullptr;
     }
     gfx->ctx = ctx;
 
-    SDL_GL_MakeCurrent(g_GameWindow.window, ctx);
+    if (SDL_GL_MakeCurrent(g_GameWindow.window, ctx) != 0)
+    {
+        Supervisor::DebugPrint("gles renderer make-current failed: %s\n", SDL_GetError());
+        gfx->ctx = nullptr;
+        SDL_GL_DeleteContext(ctx);
+        delete gfx;
+        return nullptr;
+    }
 
     if (SDL_GL_SetSwapInterval(1) < 0)
     {
@@ -158,15 +165,46 @@ ZunGraphics *GlesGraphics::Init()
 
     if (vertexShader == 0 || fragmentShader == 0)
     {
+        if (vertexShader != 0)
+        {
+            glDeleteShader(vertexShader);
+        }
+        if (fragmentShader != 0)
+        {
+            glDeleteShader(fragmentShader);
+        }
+        Supervisor::DebugPrint("gles renderer shader compilation failed\n");
+        delete gfx;
         return nullptr;
     }
 
     gfx->shaderProgram = glCreateProgram();
+    if (gfx->shaderProgram == 0)
+    {
+        glDeleteShader(vertexShader);
+        glDeleteShader(fragmentShader);
+        Supervisor::DebugPrint("gles renderer program creation failed\n");
+        delete gfx;
+        return nullptr;
+    }
     glAttachShader(gfx->shaderProgram, vertexShader);
     glAttachShader(gfx->shaderProgram, fragmentShader);
     glLinkProgram(gfx->shaderProgram);
-    glUseProgram(gfx->shaderProgram);
 
+    GLint linked = 0;
+    glGetProgramiv(gfx->shaderProgram, GL_LINK_STATUS, &linked);
+    if (!linked)
+    {
+        char log[512];
+        glGetProgramInfoLog(gfx->shaderProgram, sizeof(log), nullptr, log);
+        Supervisor::DebugPrint("shader link error: %s\n", log);
+        glDeleteShader(vertexShader);
+        glDeleteShader(fragmentShader);
+        delete gfx;
+        return nullptr;
+    }
+
+    glUseProgram(gfx->shaderProgram);
     glDeleteShader(vertexShader);
     glDeleteShader(fragmentShader);
 
@@ -243,7 +281,37 @@ ZunGraphics *GlesGraphics::Init()
 
 void GlesGraphics::Exit()
 {
+    if (this->ctx == nullptr)
+    {
+        return;
+    }
+    if (this->shaderProgram != 0)
+    {
+        glDeleteProgram(this->shaderProgram);
+        this->shaderProgram = 0;
+    }
+    if (this->vbo != 0)
+    {
+        glDeleteBuffers(1, &this->vbo);
+        this->vbo = 0;
+    }
+    if (this->unitQuadVbo != 0)
+    {
+        glDeleteBuffers(1, &this->unitQuadVbo);
+        this->unitQuadVbo = 0;
+    }
+    if (this->vaos[0] != 0 || this->vaos[1] != 0 || this->vaos[2] != 0)
+    {
+        glDeleteVertexArrays(3, this->vaos);
+        this->vaos[0] = this->vaos[1] = this->vaos[2] = 0;
+    }
+    if (this->unitQuadVao != 0)
+    {
+        glDeleteVertexArrays(1, &this->unitQuadVao);
+        this->unitQuadVao = 0;
+    }
     SDL_GL_DeleteContext(this->ctx);
+    this->ctx = nullptr;
 }
 
 void GlesGraphics::SetFogRange(f32 nearPlane, f32 farPlane)

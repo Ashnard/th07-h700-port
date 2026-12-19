@@ -64,10 +64,10 @@ class GlesGraphics : public ZunGraphics
     void SwapBuffers() override;
 
   private:
-    SDL_GLContext ctx;
-    u32 shaderProgram;
-    u32 vaos[3];
-    u32 vbo;
+    SDL_GLContext ctx = nullptr;
+    u32 shaderProgram = 0;
+    u32 vaos[3] = {0, 0, 0};
+    u32 vbo = 0;
     u8 alphaRef = 0;
     TextureArg texArg = TEX_ARG_DIFFUSE;
     ZunColor textureFactor = {0xFFFFFFFF};
@@ -116,6 +116,7 @@ class GlesGraphics : public ZunGraphics
             char log[512];
             glGetShaderInfoLog(shader, 512, nullptr, log);
             Supervisor::DebugPrint("shader compile error: %s\n", log);
+            glDeleteShader(shader);
             return 0;
         }
         return shader;

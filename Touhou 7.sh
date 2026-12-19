@@ -50,7 +50,8 @@ export SDL_GAMECONTROLLERCONFIG="$sdl_controllerconfig"
 
 if [ -n "$GPTOKEYB2" ]; then
   # Menu+Start is handled by the game itself (guide=F12, start=Esc) so th07.cfg
-  # is written on exit. Move gptokeyb2's force-kill hotkey away from Back.
+  # is written on exit; Back also maps to Esc (pause). Move gptokeyb2's
+  # force-kill hotkey away from Back.
   HOTKEY=l3 $GPTOKEYB2 "$BINARY" -c "$GAMEDIR/th07.ini" &
 fi
 
