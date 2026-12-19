@@ -1,42 +1,144 @@
-# th07
+# th07 — H700 port (Touhou 7: Perfect Cherry Blossom)
 
-A cross-platform port of 東方妖々夢　～ Perfect Cherry Blossom 1.00b by Team Shanghai Alice using SDL2 and OpenGL ES.
+A cross-platform port of 東方妖々夢 ～ Perfect Cherry Blossom 1.00b using SDL2 and
+OpenGL ES 3, based on the upstream `portable` branch of
+[some100/th07](https://github.com/some100/th07). This repository is the **H700 port**
+branch (`h700-port`, release `v1.0`).
 
-This is the portable branch of the Touhou 7 decompilation. Unless you're looking specifically for an attempted cross-platform port of th07, you probably want the [main branch](https://github.com/some100/th07/tree/main). 
+The upstream base is `portable` commit `13fca73f728f8c9dfa8cb86786d267ba326324e3`.
+Upstream was checked again on 2026-12-19: `portable` had not advanced past that commit,
+`main` remains the decompilation branch, and `reallyportable` is the SDL3 / high-refresh
+branch. Two relevant cleanup fixes from `reallyportable` (`7f16bd4`) were backported
+into the H700 port (see below).
 
-This is a drop-in replacement for the original Touhou 7 binary that plays identically to the original, but is more portable to other platforms outside of Windows. As a result, the actual behavior was kept as unchanged as possible. For an even more portable and featureful port, see the [reallyportable branch](https://github.com/some100/th07/tree/reallyportable).
+## H700 changes on top of upstream portable
 
-There are a few bugs/incompatibilities though, namely:
+- **GLES3 scaling and letterboxing.** The game renders to the real drawable
+  (`SDL_WINDOW_FULLSCREEN_DESKTOP`, `SDL_GL_GetDrawableSize`) and scales the logical
+  640×480 image to the largest centered 4:3 rectangle, using `glScissor` and a full
+  black clear so pillarbox/letterbox bars stay black. On a 640×480 panel the image fills
+  the screen; 720×480 gets 40 px side bars and 720×720 gets 90 px top/bottom bars.
+- **Japanese font fallback.** `TextHelper` tries `msgothic.ttc` first (optional), then
+  `NotoSansJP-Regular.ttf`/`NotoSansJP-Regular.otf`. Noto Sans JP Regular (SIL OFL 1.1)
+  is bundled with the release packages so no Windows font is required.
+- **Controller defaults and clean exit.** Native SDL controller defaults were adjusted
+  for the H700 layout, and the main loop exits cleanly on Menu (Guide)+Start
+  (`F12+Esc` under gptokeyb2), native controller Guide/Back+Start when SDL sees the
+  controller, or SIGINT/SIGTERM. A clean exit saves `th07.cfg`, writes `score.dat` and
+  flushes `log.txt`.
+- **Back/Select mapping.** `th07.ini` maps `back = "esc"` (pause/menu) rather than Home,
+  because TH07's Home key handler writes `snapshot/thNNN.bmp` files. No controller
+  button is mapped to Home.
+- **Build system.** `CMakeLists.txt` uses pkg-config imported targets for SDL2,
+  SDL2_ttf, SDL2_image and GLESv2, and builds a PIE binary with
+  `-static-libstdc++ -static-libgcc`. The cross toolchain is in
+  `cmake/linux-aarch64-toolchain.cmake`; see [BUILDING.md](BUILDING.md).
+- **SDL 2.0.20 compatibility.** `SDL_ResetKeyboard` (added in SDL 2.24) is compiled out
+  on older headers; it is only called once at startup, before the event loop, when
+  SDL's keyboard state is already clear.
+- **GLES initialisation cleanup.** `GlesGraphics::Init` now checks `glLinkProgram`,
+  releases shaders, VAOs, VBOs and the GL context on every failure path, and
+  value-initialises its handles. `GlesGraphics::Exit` deletes the program, buffers and
+  VAOs before deleting the context.
+- **Upstream bug fixes backported from `reallyportable` `7f16bd4`.**
+  - `src/ResultScreen.cpp`: the `ReplayFile` allocated with `new` by
+    `ReplayManager::ValidateReplayData` is released with `delete`, not `free`.
+  - `src/SoundPlayer.cpp`: `ma_engine_uninit` runs before the separately allocated
+    `ma_device` is uninitialised. (The upstream commit removed the engine cleanup to
+    avoid a use-after-free; this port keeps the cleanup in the correct order.)
+- Removed the unused `src/Viewport.hpp`.
 
-* You cannot load into stages on big endian machines. This is because the way ecl files, stg files, etc. are loaded in the original game is not endian independent, resulting in it breaking on any system not on little endian.
-* Text rendering looks off. To be clear it does "work" but the text looks too big.
-* Some features that the original game had, like 16 bit color mode, midi output, etc. are outright unimplemented. This may or may not be "fixed" later, but the focus currently is to produce a playable game.
+## Release status and validation
 
-Work is currently being done to transition the game over to being more platform-independent.
+Version 1.0 was built from this branch; the tested aarch64 binary is:
+
+- `th07.aarch64`: 3,084,112 bytes, ELF64 AArch64 PIE, max `GLIBC_2.34`,
+  SHA-256 `c1d3755a0d476ef78738607377b869ca2c21f8c541fe927b61e5a84099d1f9d4`
+- Dependencies: `libSDL2-2.0.so.0`, `libSDL2_image-2.0.so.0`, `libSDL2_ttf-2.0.so.0`,
+  `libGLESv2.so.2`, `libm.so.6`, `libc.so.6` (C++ runtime linked statically)
+
+Validated on an RG35XX H (Allwinner H700, Mali-G31, 640×480) running BaseOS/NextUI
+1.6.0 through the NextUI Ports launcher:
+
+- booted through the Ports menu to the title screen, difficulty/character/shot menus
+  and Stage 1, holding ~59 fps on the HUD;
+- Japanese text rendered via the bundled Noto fallback (no `msgothic.ttc` present);
+- audio device and `thbgm.dat` opened successfully; controller input, pause and
+  gameplay worked;
+- a clean exit via the exit hotkey wrote `th07.cfg`, saved `score.dat` and flushed
+  `log.txt`;
+- no snapshot BMPs were created while Back/Select was mapped to Escape.
+
+The muOS/Knulli package uses the bundled KMSDRM/Wayland SDL2 stack and was not
+device-validated in this workspace. Native Xvfb tests also covered the GL init failure
+path and 720×480 / 720×720 letterboxing.
 
 ## Building
 
-### Dependencies
+See [BUILDING.md](BUILDING.md) for dependencies, the exact Ubuntu 22.04 aarch64
+cross-build, runtime library notes, smoke tests and packaging layout.
 
-* cmake
-* SDL2 (SDL2, SDL2_ttf, and SDL2_image)
-* OpenGL ES 3.0+
-* A compiler that supports C++17
-* A little endian machine
+Dependencies at a glance: CMake ≥ 3.20, a C++17 compiler, pkg-config, SDL2 ≥ 2.0.16
+(`SDL_SoftStretchLinear`), SDL2_ttf ≥ 2.0.18 (`TTF_SetFontSize`), SDL2_image,
+OpenGL ES 3.0+ headers/library, and a little-endian target. The release build was
+cross-compiled on Ubuntu 22.04 using GCC 11.4.0, SDL2 2.0.20 dev headers, SDL2_ttf
+2.0.18 and SDL2_image 2.0.5.
 
-Run cmake on this repo, then build with whatever generator you chose.
+## Running
 
-You will also need to add a copy of `msgothic.ttc` into your game directory if you are not running this on Windows or otherwise don't have the "ＭＳ ゴシック" font installed.
+Copy your own Japanese Touhou 7 v1.00b data files into the game directory:
 
-## Todo
+- `th07.dat` (23,829,135 bytes)
+- `thbgm.dat` (444,516,656 bytes, header `ZWAV` v1 / `0x700`)
 
-* Try to get the text rendering closer to the original
-* Make the game endian independent
+Do not copy the original `th07.exe`; the port uses hardcoded v1.00b checksum values for
+replays and scores. `NotoSansJP-Regular.ttf` is bundled; placing a `msgothic.ttc` in the
+game directory makes it take priority.
 
-## Credits
+When launched from the game directory the port creates `th07.cfg`, `score.dat` and
+`replay/` as needed. `snapshot/` is only used by TH07's Home-key snapshot feature.
+`launch.log` captures launcher/game stdout, and `log.txt` is written on a clean exit
+(the error log is also flushed there).
 
-* The earlier [decompilation for th06](https://github.com/GensokyoClub/th06), used as a source of shared types, function names, file names, source organization, basically everything. Because EoSD and PCB are so similar architecturally, the pre-existing th06 decompilation could be used as a direct reference for reverse engineering th07.
+## Controls
 
-* The [decompilation for th08](https://github.com/GensokyoClub/th08) for the complete and actually readable LZSS implementation. Basically nothing changed from th07 to th08 at least in this regard, so it made it much simpler.
+The default H700 mapping (`th07.ini` for gptokeyb2, and native keyboard/controller):
 
-* EstexNT for porting the [var_order pragma](https://gist.github.com/EstexNT/e98a1384b906a3eedaaa3eeb7e58cd9d) to MSVC 7, which is used extensively throughout this project.
+| Input | Action |
+|---|---|
+| D-pad / left stick | Move |
+| South face (`b`) / `Z` | Shoot / confirm |
+| East face (`a`) / `X` | Bomb / cancel |
+| L1 / Left Shift | Focus |
+| R1 / Left Ctrl | Skip dialogue |
+| Start / Back/Select / Esc | Pause / menu |
+| Menu (Guide) + Start | Exit cleanly and save `th07.cfg` |
+
+gptokeyb2 maps both `start` and `back` to Escape; Back/Select therefore pauses instead
+of sending Home. Physical keyboard `F12+Esc` and `Home+Esc` are still accepted by the
+game's exit check, but no controller button is mapped to Home. If you prefer the east
+face button to shoot, swap the `a`/`b` lines in `th07.ini`.
+
+## Known limitations
+
+These are inherited from the upstream `portable` branch unless noted:
+
+- Text rendering is oversized compared with the original game.
+- Big-endian machines are not supported.
+- MIDI output is a stub; WAV BGM from `thbgm.dat` is supported.
+- 16-bit colour mode is not implemented.
+- The muOS/Knulli package is not device-validated (NextUI/BaseOS is).
+
+## Credits and licence
+
+- Original game: Team Shanghai Alice / ZUN. The game data and music are not
+  distributed; supply your own Japanese v1.00b `th07.dat` and `thbgm.dat`.
+- Upstream TH07 portable port:
+  [some100/th07](https://github.com/some100/th07) `portable` branch, licensed under
+  CC0 1.0 Universal (see `LICENSE`).
+- Noto Sans JP Regular: Google / Adobe, licensed under SIL OFL 1.1 (see
+  `NotoSansJP-LICENSE.txt`).
+- The earlier [th06](https://github.com/GensokyoClub/th06) and
+  [th08](https://github.com/GensokyoClub/th08) decompilations provided shared types,
+  naming and the LZSS implementation; see upstream README history.
+- H700 port changes: this repository (`h700-port` branch), CC0 1.0 Universal.

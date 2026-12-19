@@ -1,0 +1,206 @@
+# Building the H700 aarch64 port
+
+This describes the exact build used for `th07.aarch64` in release 1.0 (`h700-port`
+branch, tag `v1.0`). The source archive is generated with `git archive` from the release
+tag and contains no game data or generated build products.
+
+## Upstream base and port changes
+
+- Upstream: <https://github.com/some100/th07>, branch `portable`, base commit
+  `13fca73f728f8c9dfa8cb86786d267ba326324e3`.
+- Upstream was re-checked on 2026-12-19: `portable` had no newer commits; `main` is the
+  decompilation branch and `reallyportable` is the SDL3 / high-refresh branch. The
+  genuinely portable-relevant cleanup fix `7f16bd4` (`fix free/delete mismatches`) was
+  backported and adapted; SDL3-specific features were not imported.
+- See [README.md](README.md) for the complete list of H700 changes (GLES3 letterboxing,
+  Noto fallback, exit hotkeys, Back mapping, build fixes, GL init cleanup, backported
+  `delete`/audio teardown fixes).
+
+## Dependencies
+
+The CMake build requires:
+
+| Dependency | Requirement | Release build tested |
+|---|---|---|
+| CMake | ≥ 3.20 | 3.22.1 (Ubuntu 22.04) |
+| C++ compiler | C++17 | GCC 11.4.0 (`aarch64-linux-gnu-g++` cross, native `g++` for smoke tests) |
+| pkg-config | any | 0.29.2 |
+| SDL2 | ≥ 2.0.16 (`SDL_SoftStretchLinear`) | 2.0.20 dev headers; runtime 2.28.5 on NextUI, 2.30.9 in the muOS stack |
+| SDL2_ttf | ≥ 2.0.18 (`TTF_SetFontSize`) | 2.0.18 dev headers; runtime 2.22.0 in the bundled stack |
+| SDL2_image | supported by the link API | 2.0.5 dev headers; runtime 2.8.2 in the bundled stack |
+| OpenGL ES | 3.0+ headers and `libGLESv2` (`glesv2.pc`) | Mesa glesv2.pc 3.2; Mali GLES 3.2 on device |
+
+`SDL_ResetKeyboard` was added in SDL 2.24, so `src/Controller.cpp` guards that call with
+`SDL_VERSION_ATLEAST(2, 24, 0)` and builds cleanly against the 2.0.20 headers shipped by
+Ubuntu 22.04. It is only invoked once at startup before the event loop; the older-SDL
+fallback is a no-op because the keyboard state is already clear.
+
+Ninja is optional but was used for the release build. A little-endian target is
+required. `msgothic.ttc` is optional at runtime: `NotoSansJP-Regular.ttf` (included in
+the release packages) is the fallback font.
+
+## Cross-build on Ubuntu 22.04 (release build)
+
+The release binary was cross-compiled inside an Ubuntu 22.04.5 `aarch64` multiarch WSL
+environment (`h700-build`, GCC 11.4.0). Ubuntu 22.04 is important: it keeps the maximum
+required symbol version at `GLIBC_2.34`. Do not use Ubuntu 24.04 for a release binary;
+its toolchain raises the floor to `GLIBC_2.38`.
+
+Enable arm64 packages (Ubuntu ports) and install the cross toolchain and arm64
+development packages:
+
+```sh
+dpkg --add-architecture arm64
+# Ensure arm64 ports entries exist for jammy main/updates/security, e.g.:
+#   deb [arch=arm64] http://ports.ubuntu.com/ubuntu-ports jammy main restricted universe multiverse
+#   deb [arch=arm64] http://ports.ubuntu.com/ubuntu-ports jammy-updates main restricted universe multiverse
+#   deb [arch=arm64] http://ports.ubuntu.com/ubuntu-ports jammy-security main restricted universe multiverse
+apt-get update
+apt-get install -y --no-install-recommends \
+  cmake ninja-build pkg-config ca-certificates \
+  g++-aarch64-linux-gnu binutils-aarch64-linux-gnu \
+  libsdl2-dev:arm64 libsdl2-image-dev:arm64 libsdl2-ttf-dev:arm64 libgles-dev:arm64
+```
+
+`cmake/linux-aarch64-toolchain.cmake` configures the cross compiler and points
+`PKG_CONFIG_LIBDIR` at `/usr/lib/aarch64-linux-gnu/pkgconfig:/usr/share/pkgconfig`, so
+the host `pkg-config` binary finds the arm64 `.pc` files instead of x86_64 libraries.
+The CMake project also adds the parent of SDL2's include directory
+(`/usr/include/SDL2` → `/usr/include`) so the source's `<SDL2/...>` includes resolve
+with custom prefixes.
+
+Configure and build from the repository root:
+
+```sh
+cmake -S . -B build-aarch64 -G Ninja \
+  -DCMAKE_BUILD_TYPE=Release \
+  -DCMAKE_TOOLCHAIN_FILE=cmake/linux-aarch64-toolchain.cmake
+cmake --build build-aarch64 -j"$(nproc)"
+```
+
+The result is `build-aarch64/th07`. The release packages rename this binary to
+`th07/th07.aarch64` (unchanged, not stripped):
+
+- ELF64 AArch64 PIE, 3,084,112 bytes
+- SHA-256 `c1d3755a0d476ef78738607377b869ca2c21f8c541fe927b61e5a84099d1f9d4`
+- max `GLIBC_2.34`
+- `NEEDED`: `libSDL2_ttf-2.0.so.0`, `libSDL2_image-2.0.so.0`, `libSDL2-2.0.so.0`,
+  `libGLESv2.so.2`, `libm.so.6`, `libc.so.6` (and the AArch64 ELF interpreter);
+  libstdc++ and libgcc are linked statically via `-static-libstdc++ -static-libgcc`.
+
+Verify the binary:
+
+```sh
+file build-aarch64/th07
+aarch64-linux-gnu-readelf -d build-aarch64/th07 | grep NEEDED
+aarch64-linux-gnu-objdump -T build-aarch64/th07 | grep -o 'GLIBC_[0-9.]*' | sort -Vu | tail -1
+# expected last line: GLIBC_2.34
+sha256sum build-aarch64/th07
+```
+
+## Native build and smoke tests
+
+A native build is useful for data/font/GL checks without a device:
+
+```sh
+cmake -S . -B build-native -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build build-native -j"$(nproc)"
+```
+
+The PBG4 archive loader resolves relative external paths against `SDL_GetBasePath()`
+(the executable's directory), not the current working directory. For tests, copy
+`build-native/th07` into a run directory containing `NotoSansJP-Regular.ttf` and
+symlinks/copies of `th07.dat` and `thbgm.dat`.
+
+Useful checks (all were run during the 1.0 bring-up):
+
+- **Missing-data / GL init failure path:** `SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy ./th07`
+  writes `th07.cfg` and `log.txt`, reports the window/GL failure and exits 0 without
+  crashing. `SDL_VIDEODRIVER=offscreen SDL_GL_DRIVER=invalid` likewise reaches the
+  `GlesGraphics::Init` failure path and returns cleanly through `GameInit` teardown.
+- **Software-GLES full run (Xvfb):**
+  `SDL_VIDEODRIVER=x11 SDL_AUDIODRIVER=dummy LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 640x480x24" ./th07`
+  loads `th07.dat`, `thbgm.fmt`, the Noto fallback, the GLES3 shaders and the title
+  screen; SIGTERM exits cleanly and writes `th07.cfg`/`log.txt`.
+- **Letterboxing:** running the native binary against Xvfb screens of 720×480 and
+  720×720 with `SDL_WINDOW_FULLSCREEN_DESKTOP` produces a 640×480 centered image with
+  40 px black pillarbox bars at 720×480 and a 720×540 scaled image with 90 px black
+  letterbox bars at 720×720. The bar pixels are exactly `RGB(0,0,0)`.
+- **Device smoke test:** see Hardware validation below.
+
+## Runtime libraries and NextUI/muOS packaging
+
+Clean release packages contain the binary, launcher, `th07.ini`, Noto font,
+`BUILDING.md`, package README/metadata, `screenshot.jpg`, licence texts and
+`th07/libs.aarch64/`, with **no game data**.
+
+The clean packages differ only in SDL2:
+
+| Package | SDL2 | Bundled libraries in `th07/libs.aarch64/` |
+|---|---|---|
+| `th07-nextui.zip` | NextUI/BaseOS's own mali SDL2 2.28.5 (do **not** bundle SDL2) | `libSDL2_image-2.0.so.0`, `libSDL2_ttf-2.0.so.0`, `libfreetype.so.6`, `libpng16.so.16`, `libz.so.1`, `libbrotlidec.so.1`, `libbrotlicommon.so.1` |
+| `th07-muos.zip` | bundled KMSDRM/Wayland SDL2 stack | the same libraries plus `libSDL2-2.0.so.0` (SDL2 2.30.9) |
+
+The bundled image/ttf/freetype stack is the clean SDL2 stack assembled for the H700
+port (SDL2_image 2.8.2 PNG/JPG-only, SDL2_ttf 2.22.0 without HarfBuzz, system FreeType,
+libpng, zlib, Brotli). It is ABI-compatible with NextUI's SDL2 2.28.5 and with the
+bundled SDL2 2.30.9. Do not add `libSDL2-2.0.so.0` to the NextUI package's
+`libs.aarch64/`: the KMSDRM/Wayland SDL2 cannot create a window under NextUI's `mali`
+driver.
+
+`Touhou 7.sh` sets `LD_LIBRARY_PATH="$GAMEDIR/libs.${DEVICE_ARCH}:$LD_LIBRARY_PATH"`,
+checks for `th07.dat` and `thbgm.dat`, checks for a Japanese font, exports the
+controller mapping and starts gptokeyb2 with `th07.ini`. On NextUI the Ports launcher
+also appends its own system/pak library directories. The script's control-folder search
+includes NextUI's H700 path (`/mnt/SDCARD/Emus/h700/PORTS.pak/PortMaster`) as well as
+standard PortMaster paths.
+
+`th07.ini` maps `start = "esc"`, `back = "esc"` and `guide = "f12"`, with gptokeyb2's
+force-kill hotkey moved to L3. Back/Select therefore pauses via Escape and does not
+trigger TH07's Home-key snapshot BMP creation. Menu (Guide)+Start sends F12+Esc, which
+the game's main loop treats as a clean exit; native SDL Guide+Start or Back+Start is
+also recognized when SDL sees the controller directly.
+
+### Clean vs internal test packages
+
+- **Clean** (`th07-nextui.zip`, `th07-muos.zip`): publishable; no `th07.dat`,
+  `thbgm.dat` or `msgothic.ttc`. The user supplies their own v1.00b `th07.dat` and
+  `thbgm.dat`.
+- **Internal test** (`th07-nextui-test.zip`, `th07-muos-test.zip`): include the
+  copyrighted `th07.dat` and `thbgm.dat` for local device testing. Keep local; do not
+  redistribute or publish.
+
+On NextUI/BaseOS, the launcher looks for game folders under
+`Roms/Ports (PORTS)/.ports/<port>/` and copies `.ports/*.sh` into
+`Roms/Ports (PORTS)/` when starting a port. `port.json` and `screenshot.jpg` are
+included both at the package root and inside `th07/` so NextUI's artwork scan can find
+`port.json` in the game folder and generate `.media/Touhou 7.png`.
+
+## Hardware validation
+
+Tested on an Anbernic RG35XX H (Allwinner H700, Mali-G31 MP2, 640×480) running
+BaseOS/NextUI 1.6.0 (glibc 2.35) with the clean NextUI layout, launched from the NextUI
+Ports menu through `PORTS.pak/launch.sh`:
+
+- `log.txt` confirms `DirectSound は正常に初期化されました` (audio initialized) and
+  `有効なパッドを発見しました` (valid pad found).
+- Title screen, difficulty/character/shot selection and Stage 1 rendered with the Noto
+  fallback at ~59 fps; game process had `/dev/snd/pcmC0D0p`, `/dev/mali0`, `/dev/fb0`,
+  `th07.dat`, `thbgm.dat` and `NotoSansJP-Regular.ttf` open.
+- User gameplay testing confirmed controls, audio and gameplay work on the device.
+- After clean exit, `th07.cfg` and `score.dat` were written and the `log.txt` flush was
+  complete (`scene 1 -> -1`, `Stg.PlayTimeAll = 15802` frames in the test run).
+- `snapshot/` remained empty after pressing Back/Select during gameplay; no snapshot
+  BMPs were generated.
+- The muOS/Knulli clean/test packages use the bundled SDL2 stack and were not
+  device-tested in this workspace.
+
+## Source archive and provenance
+
+The release source archive (`th07-1.0-source.tar.gz`) is `git archive` of the `v1.0`
+tag on branch `h700-port`. It contains the full source, build system, Noto font
+and licence but no game data. The binary code was built from commit `be1e485`; the
+subsequent commits on the way to `v1.0` only update the launcher fallback path and
+documentation/packaging metadata, without changing `src/` or `CMakeLists.txt`. The
+exact tag/source commit and hashes are recorded in `licenses/SOURCE.txt`, `VERSION`,
+and `SHA256SUMS.txt` in the release folder.
