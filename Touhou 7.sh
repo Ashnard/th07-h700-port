@@ -8,6 +8,8 @@ elif [ -d "/opt/tools/PortMaster/" ]; then
   controlfolder="/opt/tools/PortMaster"
 elif [ -d "$XDG_DATA_HOME/PortMaster/" ]; then
   controlfolder="$XDG_DATA_HOME/PortMaster"
+elif [ -d "/mnt/SDCARD/Emus/h700/PORTS.pak/PortMaster/" ]; then
+  controlfolder="/mnt/SDCARD/Emus/h700/PORTS.pak/PortMaster"
 else
   controlfolder="/roms/ports/PortMaster"
 fi
