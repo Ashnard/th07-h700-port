@@ -18,8 +18,6 @@ Current release: **2.3 English** — workspace folder `releases/th07-2.3/`.
   SDL2) and `th07-muos.zip` (muOS/Knulli; bundled SDL2 stack).
 - `th07-2.3-source.tar.gz`, `README.md`, `VERSION`, `screenshot.jpg`,
   `SHA256SUMS.txt`.
-- Internal test packages are local-only and are not included in the release
-  folder.
 
 ## Changelog
 - **2.3:** Fixed long translated dialogue lines exceeding the 320 px dialogue
