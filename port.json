@@ -7,11 +7,11 @@
   ],
   "items_opt": [],
   "attr": {
-    "title": "Touhou 7: Perfect Cherry Blossom 2.1 English (NextUI)",
+    "title": "Touhou 7: Perfect Cherry Blossom 2.2 English (NextUI)",
     "porter": [
       "bearpunk"
     ],
-    "desc": "Touhou 7: Perfect Cherry Blossom (Touhou Youyoumu, Japanese v1.00b), native aarch64 SDL2/OpenGL ES 3 port of the some100/th07 portable branch, packaged for Anbernic H700 on NextUI/BaseOS. 2.1 English includes an optional pre-generated Touhou Patch Center lang_en English override tree (messages, endings, Music Room comments, UI, images, spell-card names and menus); delete the english/ folder to play in Japanese. 2.1 restores selection-screen characters via overlay blending and fixes vertically clipped dialogue text. Uses NextUI's own mali SDL2. Requires your own Japanese v1.00b th07.dat and thbgm.dat.",
+    "desc": "Touhou 7: Perfect Cherry Blossom (Touhou Youyoumu, Japanese v1.00b), native aarch64 SDL2/OpenGL ES 3 port of the some100/th07 portable branch, packaged for Anbernic H700 on NextUI/BaseOS. 2.2 English fixes the 2.1 text width spill via a smaller 26 px font and fixes the replay-save crash, and includes an optional pre-generated Touhou Patch Center lang_en English override tree (messages, endings, Music Room comments, UI, images, spell-card names and menus); delete the english/ folder to play in Japanese. Selection-screen characters remain restored via overlay blending and dialogue text is no longer clipped vertically. Uses NextUI's own mali SDL2. Requires your own Japanese v1.00b th07.dat and thbgm.dat.",
     "desc_md": null,
     "inst": "NextUI/BaseOS only. This package intentionally does NOT include libSDL2; NextUI supplies its own SDL2 2.28.5 with the mali video driver. Do not add libSDL2-2.0.so.0 to libs.aarch64. Copy your Japanese Touhou 7 v1.00b th07.dat and thbgm.dat into /roms/ports/th07/ (NextUI: Roms/Ports (PORTS)/.ports/th07/). Noto Sans JP is included; optional msgothic.ttc takes priority. The bundled english/ folder enables the English translation; delete/rename it to restore Japanese. Menu (Guide)+Start exits cleanly and saves th07.cfg; Back maps to Escape (pause), not Home, so it does not create snapshot BMPs.",
     "inst_md": null,

@@ -82,10 +82,11 @@ cmake --build build-aarch64 -j"$(nproc)"
 The result is `build-aarch64/th07`. The release packages rename this binary to
 `th07/th07.aarch64` (unchanged, not stripped):
 
-- ELF64 AArch64 PIE, 3,091,224 bytes
-- SHA-256 `181eabe6410a7e9008458b8df85ad951b692a46ba88900e0ad8f99ec4ed0af08`
+- ELF64 AArch64 PIE, 3,107,928 bytes
+- SHA-256 `ad03fb8c3229293b9fbb569e5eb3337d08414470d13f1e2c87e2d66a0e6d5190`
 - max `GLIBC_2.34` (3,084,112 bytes / `c1d3755a...` was the Japanese 1.0 binary;
-  3,095,488 bytes / `e62347d0...` was the 2.0 English binary)
+  3,095,488 bytes / `e62347d0...` was the 2.0 English binary; 3,091,224 bytes /
+  `181eabe6...` was the 2.1 English binary)
 - `NEEDED`: `libSDL2_ttf-2.0.so.0`, `libSDL2_image-2.0.so.0`, `libSDL2-2.0.so.0`,
   `libGLESv2.so.2`, `libm.so.6`, `libc.so.6` (and the AArch64 ELF interpreter);
   libstdc++ and libgcc are linked statically via `-static-libstdc++ -static-libgcc`.
@@ -150,9 +151,12 @@ git-ignored and shipped pre-generated in clean release packages with
 `licenses/TH07-English-CC-BY-SA-4.0.txt`. If `english/` is absent the binary behaves as
 the Japanese 1.0 build. Translated ANM textures are alpha-blended over the embedded
 original (preserving selection-screen characters/background art; original Japanese
-text remains overlapped), and `TextHelper` scales the full painted glyph box into the
-17-row text slot to avoid vertical glyph clipping. The build runs no network access and
-fetches no translation at runtime.
+text remains overlapped), and `TextHelper` renders Noto at 26 px (one size smaller than
+28 px) while scaling the full painted glyph box into the 17-row text slot, so text is
+neither cut off vertically nor wider than the original boxes. Result-screen and
+replay-save names use 12-byte buffers with bounded `snprintf` copies to avoid the
+fortified-`strcpy` buffer overflow that crashed replay saving in 2.1. The build runs no
+network access and fetches no translation at runtime.
 
 ## Runtime libraries and NextUI/muOS packaging
 
@@ -221,15 +225,19 @@ Ports menu through `PORTS.pak/launch.sh`:
   BMPs were generated.
 - The muOS/Knulli clean/test packages use the bundled SDL2 stack and were not
   device-tested in this workspace.
-- Release 2.1 (`english`) fixes the two issues reported from 2.0 device testing:
-  selection-menu characters are restored via alpha-overlay rendering, and dialogue
-  glyphs are no longer vertically clipped. Native Xvfb/Mesa GLES checks of 2.1
-  confirmed the selection characters and full-height menu/dialogue text; **2.1 device
-  validation is pending**.
+- Release 2.2 (`english`) fixes the two issues reported from 2.1 device testing:
+  text width spill (Noto is rendered one size smaller, 26 px, while preserving the 2.1
+  vertical glyph-box fit) and the replay-save crash (result-screen/replay names use
+  12-byte buffers and bounded `snprintf` copies instead of overflowing an 8-byte
+  `replayName`). The 2.1 fixes remain: selection-menu characters are restored via
+  alpha-overlay rendering and dialogue glyphs are no longer vertically clipped.
+  Native Xvfb/Mesa GLES checks of 2.2 confirmed narrower selection/difficulty text
+  and the full die -> decline continue -> result -> save-replay flow, saving
+  `replay/th7_01.rpy` without aborting; **2.2 device validation is pending**.
 
 ## Source archive and provenance
 
-The release source archive (`th07-2.1-source.tar.gz`) is `git archive` of the `v2.1`
+The release source archive (`th07-2.2-source.tar.gz`) is `git archive` of the `v2.2`
 tag on branch `english`. It contains the full source, build system, translation
 generator, Noto font and licence but no game data or generated `english/` tree. The
 exact tag/source commit and hashes are recorded in `licenses/SOURCE.txt`, `VERSION`,

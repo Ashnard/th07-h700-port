@@ -3,7 +3,7 @@
 A cross-platform port of 東方妖々夢 ～ Perfect Cherry Blossom 1.00b using SDL2 and
 OpenGL ES 3, based on the upstream `portable` branch of
 [some100/th07](https://github.com/some100/th07). This repository is the **H700 port**
-branch (`english`, release `v2.1`), based on the hardware-validated `h700-port`
+branch (`english`, release `v2.2`), based on the hardware-validated `h700-port`
 release `v1.0` with an optional THPatch English translation layer.
 
 The upstream base is `portable` commit `13fca73f728f8c9dfa8cb86786d267ba326324e3`.
@@ -48,7 +48,7 @@ into the H700 port (see below).
     `ma_device` is uninitialised. (The upstream commit removed the engine cleanup to
     avoid a use-after-free; this port keeps the cleanup in the correct order.)
 - Removed the unused `src/Viewport.hpp`.
-- **Optional English translation layer (2.1).** An `english/` directory overrides
+- **Optional English translation layer (2.2).** An `english/` directory overrides
   messages, endings, Music Room comments, UI/stage images, spell-card names and
   menu/result labels with the Touhou Patch Center `lang_en` TH07 translation, with no
   thcrap runtime dependency. `FileSystem::OpenFile`, `AnmManager::LoadAnm`,
@@ -57,8 +57,10 @@ into the H700 port (see below).
   `th07.dat`. Translated ANM textures are alpha-blended over the embedded original
   so selection-screen characters/backgrounds remain visible (original Japanese text
   remains overlapped). `TextHelper` fits the complete glyph box, including outline,
-  into the 17-row text slot to fix vertical clipping. Removing `english/` restores the
-  Japanese 1.0 behavior. See [ENGLISH.md](ENGLISH.md).
+  into the 17-row text slot and renders Noto at 26 px (one size smaller than the old
+  28 px) so translated lines fit the original horizontal boxes. Result-screen/replay
+  names use 12-byte buffers with bounded copies, fixing the replay-save crash.
+  Removing `english/` restores the Japanese 1.0 behavior. See [ENGLISH.md](ENGLISH.md).
 
 ## Release status and validation
 
@@ -67,26 +69,31 @@ Version 1.0 (`h700-port`, Japanese) was hardware-validated on an RG35XX H (BaseO
 input, pause/gameplay and clean exit saving `th07.cfg`/`score.dat`/`log.txt` worked, and
 no snapshot BMPs were created with Back mapped to Escape.
 
-Version 2.1 (`english`) is the current English release. It fixes two issues found in
-2.0 during device testing: selection-menu characters had disappeared because 2.0
-overwrote embedded ANM pixels instead of alpha-blending the translated overlay, and
-dialogue glyphs were cut off vertically because `TextHelper` copied only the top 30
-rows of its temporary buffer while Noto's 28 px line box spans 40+ rows. 2.1 blends
-translated PNG overlays over the original texture (characters/backgrounds visible;
-original Japanese text remains overlapped, as requested) and scales the full painted
-glyph box into the 17-row text slot.
+Version 2.2 (`english`) is the current English release. It fixes two issues found in
+2.1 during device testing: translated text no longer clipped vertically but was still
+wider than the original boxes, so `TextHelper` now renders Noto one size smaller
+(26 px instead of 28 px) while keeping the full glyph-box scaling from 2.1; and saving
+a replay after dying without continuing crashed back to the UI with glibc
+`*** buffer overflow detected ***` because `ResultScreen` copied an 8-character name
+plus its NUL terminator with `strcpy` into `replayName[8]` (with similar unbounded
+copies around replay name handling). 2.2 widens `replayName` to 12 bytes and uses
+bounded `snprintf` copies in `ResultScreen` and `ReplayManager::SaveReplay`. The 2.1
+fixes remain: translated ANM overlays are alpha-blended over the original texture
+(selection characters/backgrounds visible; original Japanese text remains overlapped,
+as requested) and the complete painted glyph box is scaled into the 17-row text slot.
 
 Its aarch64 binary is:
 
-- `th07.aarch64`: 3,091,224 bytes, ELF64 AArch64 PIE, max `GLIBC_2.34`,
-  SHA-256 `181eabe6410a7e9008458b8df85ad951b692a46ba88900e0ad8f99ec4ed0af08`
+- `th07.aarch64`: 3,107,928 bytes, ELF64 AArch64 PIE, max `GLIBC_2.34`,
+  SHA-256 `ad03fb8c3229293b9fbb569e5eb3337d08414470d13f1e2c87e2d66a0e6d5190`
 - Dependencies: `libSDL2-2.0.so.0`, `libSDL2_image-2.0.so.0`, `libSDL2_ttf-2.0.so.0`,
   `libGLESv2.so.2`, `libm.so.6`, `libc.so.6` (C++ runtime linked statically)
 
-Native Xvfb/Mesa GLES checks of 2.1 confirmed the selection-menu characters are back
-and menu/dialogue text renders with full descenders/outlines; **2.1 device validation
-is pending**. The muOS/Knulli package uses the bundled KMSDRM/Wayland SDL2 stack and
-is not device-validated. Native tests also cover the GL init failure path, 720×480 /
+Native Xvfb/Mesa GLES checks of 2.2 confirmed narrower selection/difficulty text and
+the complete result-screen replay-save flow (die, decline continue, save
+`replay/th7_01.rpy` without aborting); **2.2 device validation is pending**. The
+muOS/Knulli package uses the bundled KMSDRM/Wayland SDL2 stack and is not
+device-validated. Native tests also cover the GL init failure path, 720×480 /
 720×720 letterboxing and missing-data startup.
 
 ## Building

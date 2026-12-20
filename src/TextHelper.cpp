@@ -272,7 +272,9 @@ void TextHelper::RenderTextToTextureBold(i32 xPos, i32 yPos, i32 spriteWidth, i3
                                          i32 fontHeight, i32 fontWidth, u32 textColor,
                                          u32 outlineType, char *string, GfxTextureHandle outTexture)
 {
-    i32 fontSize = fontHeight * 2 - 2;
+    // One step smaller than the old 28 px size: Noto Sans JP at 28 px was wider
+    // than the original text boxes and made translated lines spill over the width.
+    i32 fontSize = fontHeight * 2 - 4;
     if (fontSize <= 0)
     {
         return;

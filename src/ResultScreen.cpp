@@ -1111,7 +1111,8 @@ ZunResult ResultScreen::HandleResultKeyboard()
             this->curScore.stage = 99;
         }
         this->curScore.base.isPlayerScore = 1;
-        strcpy(this->curScore.name, this->lsnmHeader.name);
+        snprintf(this->curScore.name, sizeof(this->curScore.name), "%.8s",
+                 this->lsnmHeader.name);
         GetDate(this->curScore.date);
         slowRateFactor =
             (g_Supervisor.framerateMultiplier / g_Supervisor.fpsAccumulator - 0.5f) * 2.0f;
@@ -1133,7 +1134,7 @@ ZunResult ResultScreen::HandleResultKeyboard()
         {
             this->selectedChar = 95;
         }
-        strcpy(this->replayName, "");
+        this->replayName[0] = '\0';
     }
     if (this->frameTimer < 30)
     {
@@ -1248,8 +1249,9 @@ ZunResult ResultScreen::HandleResultKeyboard()
         {
             vm->pendingInterrupt = 2;
         }
-        strcpy(this->replayName, this->curScore.name);
-        strcpy(this->lsnmHeader.name, this->replayName);
+        snprintf(this->replayName, sizeof(this->replayName), "%.8s", this->curScore.name);
+        snprintf(this->lsnmHeader.name, sizeof(this->lsnmHeader.name), "%.8s",
+                 this->replayName);
     }
     return ZUN_SUCCESS;
 }
@@ -1532,7 +1534,8 @@ ZunResult ResultScreen::HandleReplaySaveKeyboard()
                 {
                     vm->pendingInterrupt = 2;
                 }
-                strcpy(this->lsnmHeader.name, this->replayName);
+                snprintf(this->lsnmHeader.name, sizeof(this->lsnmHeader.name), "%.8s",
+                         this->replayName);
             }
             if (this->cursor < 8)
             {
@@ -2499,7 +2502,7 @@ ZunResult ResultScreen::AddedCallback(ResultScreen *arg)
                 .score = g_GameManager.globals->score;
         }
         arg->resultScreenState = RESULT_STATE_REPLAY_SAVE_PROMPT;
-        strcpy(arg->replayName, arg->lsnmHeader.name);
+        snprintf(arg->replayName, sizeof(arg->replayName), "%.8s", arg->lsnmHeader.name);
     }
     for (i = 0; i < SHOT_COUNT + 1; i++)
     {

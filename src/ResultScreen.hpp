@@ -434,7 +434,7 @@ struct ResultScreen
     i32 diffPlayed;
     i32 cheatCodeStep;
     ZunBool isClearingReplayName;
-    char replayName[8];
+    char replayName[12];
     i32 unused_4c;
     i32 spellsCapturedPerShot[SHOT_COUNT + 1];
     u8 lastTotalSeconds;

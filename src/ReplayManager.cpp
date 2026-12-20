@@ -634,7 +634,8 @@ void ReplayManager::SaveReplay(const char *filename, char *replayName)
                 }
                 replayCopy.data.slowdownRate = (1.0f - slowdown) * 100.0f;
                 replayCopy.head.replaySize = replaySize;
-                strcpy(replayCopy.data.name, replayName);
+                snprintf(replayCopy.data.name, sizeof(replayCopy.data.name), "%.8s",
+                         replayName);
                 ResultScreen::GetDate(replayCopy.data.date);
                 replayCopy.head.key = g_Rng.GetRandomU16InRange(128) + 64;
                 replayCopy.data.rngValue3 = g_Rng.GetRandomU16InRange(256);

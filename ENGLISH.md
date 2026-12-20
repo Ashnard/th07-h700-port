@@ -1,4 +1,4 @@
-# TH07 English translation (branch `english`, release 2.1)
+# TH07 English translation (branch `english`, release 2.2)
 
 This branch brings the Touhou Patch Center English TH07 translation to the
 native H700 port without requiring thcrap at runtime. It is based on the
@@ -59,7 +59,7 @@ python3 tools/th07_english.py \
 ```
 
 `--patch-dir` is a snapshot of `thpatch/lang_en` containing `th07/`,
-`stringdefs.js` and `themes.js`. The 2.1 release uses the same generated files
+`stringdefs.js` and `themes.js`. The 2.2 release uses the same generated files
 first produced for 2.0 on 2026-12-19 from `https://srv.thpatch.net/lang_en/`
 (`th07/` plus `stringdefs.js` and `themes.js`); the snapshot has 52 files and its
 own `SHA256SUMS.txt` in the build environment.
@@ -89,6 +89,19 @@ focused).
 
 ## Current status and limits
 
+- **2.2 fix history:** device testing of 2.1 reported (1) text no longer clipped
+  vertically but spilling over the horizontal width, and (2) saving a replay after
+  dying without continuing crashing back to the UI with glibc
+  `*** buffer overflow detected ***`. `TextHelper::RenderTextToTextureBold` now renders
+  Noto one size smaller (26 px instead of 28 px) while retaining the 2.1 full
+  glyph-box fit, so translated lines are narrower and stay within the original boxes.
+  `ResultScreen::replayName` was an 8-byte buffer that received an 8-character name
+  plus its NUL terminator via `strcpy` when the result/name screen opened (and similar
+  unbounded copies existed around replay name handling); it is now 12 bytes and all
+  copies use bounded `snprintf` in `ResultScreen.cpp` and
+  `ReplayManager::SaveReplay`. Native Xvfb/Mesa GLES checks of 2.2 confirmed narrower
+  text and saved `replay/th7_01.rpy` through the full die -> decline continue ->
+  result -> save flow without aborting; **2.2 device validation is pending**.
 - **2.1 fix history:** device testing of 2.0 reported (1) missing selection-screen
   characters because the 2.0 overwrite pass removed embedded background artwork, and
   (2) vertically clipped dialogue glyphs because `TextHelper` copied only the top
@@ -99,7 +112,8 @@ focused).
   the 17-row text slot. `CopyTextToTexture` now uploads all 17 rows of the slot with
   matching horizontal/vertical scale. Native Xvfb/Mesa GLES checks of 2.1 confirmed
   the selection characters are back and menu/dialogue text keeps full descenders and
-  outlines; **2.1 device validation is pending**.
+  outlines; device testing of 2.1 then found the horizontal width spill and the
+  replay-save crash that are fixed in 2.2.
 - The optional custom boss-title sprites `ti_bossname.png`/`ti_bosstitle.png`
   are included in the tree but not wired into `text.anm`; boss names and titles
   are still translated in dialogue and the plaintext spell/result display.
