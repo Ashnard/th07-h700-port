@@ -185,11 +185,15 @@ bool TextHelper::InvertAlpha(i32 x, i32 y, i32 spriteWidth, i32 fontHeight, i32 
     return true;
 }
 
-bool TextHelper::CopyTextToTexture(i32 yPos, i32 spriteWidth, i32 spriteHeight, i32 fontHeight,
-                                   i32 fontWidth, GfxTextureHandle outTexture)
+bool TextHelper::CopyTextToTexture(i32 yPos, i32 spriteWidth, i32 srcY, i32 srcHeight,
+                                   i32 dstHeight, GfxTextureHandle outTexture)
 {
+    if (spriteWidth <= 0 || srcHeight <= 0 || dstHeight <= 0)
+    {
+        return false;
+    }
     SDL_Surface *outSurface =
-        SDL_CreateRGBSurfaceWithFormat(0, spriteWidth, spriteHeight, 32, SDL_PIXELFORMAT_RGBA32);
+        SDL_CreateRGBSurfaceWithFormat(0, spriteWidth, dstHeight, 32, SDL_PIXELFORMAT_RGBA32);
     if (!outSurface)
     {
         return false;
@@ -198,28 +202,42 @@ bool TextHelper::CopyTextToTexture(i32 yPos, i32 spriteWidth, i32 spriteHeight, 
 
     SDL_Rect srcRect;
     srcRect.x = 0;
-    srcRect.y = 0;
+    srcRect.y = srcY;
     srcRect.w = spriteWidth * 2;
-    srcRect.h = fontHeight * 2;
+    srcRect.h = srcHeight;
+    if (srcRect.y < 0)
+    {
+        srcRect.h += srcRect.y;
+        srcRect.y = 0;
+    }
     if (srcRect.w > this->width)
     {
         srcRect.w = this->width;
     }
-    if (srcRect.h > this->height)
+    if (srcRect.y > this->height)
     {
-        srcRect.h = this->height;
+        srcRect.y = this->height;
+    }
+    if (srcRect.h > this->height - srcRect.y)
+    {
+        srcRect.h = this->height - srcRect.y;
+    }
+    if (srcRect.w <= 0 || srcRect.h <= 0)
+    {
+        SDL_FreeSurface(outSurface);
+        return false;
     }
 
     SDL_Rect dstRect;
     dstRect.x = 0;
     dstRect.y = 0;
     dstRect.w = spriteWidth;
-    dstRect.h = fontWidth;
+    dstRect.h = dstHeight;
 
     SDL_SoftStretchLinear(this->buffer, &srcRect, outSurface, &dstRect);
 
     g_Supervisor.gfxDevice->BindTexture(outTexture);
-    g_Supervisor.gfxDevice->SetTextureSubImage(0, yPos, outSurface->w, fontWidth,
+    g_Supervisor.gfxDevice->SetTextureSubImage(0, yPos, outSurface->w, dstHeight,
                                                outSurface->pixels);
     SDL_FreeSurface(outSurface);
     return true;
@@ -296,15 +314,17 @@ void TextHelper::RenderTextToTextureBold(i32 xPos, i32 yPos, i32 spriteWidth, i3
         return;
     }
 
+    const i32 topPad = 4;
+    const i32 bottomPad = 8;
     i32 dWidth = spriteWidth * 2;
-    i32 dHeight = fontHeight * 2 + 6;
+    i32 dHeight = textSurf->h + topPad + bottomPad;
     if (dWidth > 1024)
     {
         dWidth = 1024;
     }
-    if (dHeight > 64)
+    if (dHeight > 128)
     {
-        dHeight = 64;
+        dHeight = 128;
     }
     if (dWidth <= 0 || dHeight <= 0)
     {
@@ -313,7 +333,11 @@ void TextHelper::RenderTextToTextureBold(i32 xPos, i32 yPos, i32 spriteWidth, i3
     }
 
     TextHelper textHelper;
-    textHelper.AllocateBuffer(dWidth, dHeight);
+    if (!textHelper.AllocateBuffer(dWidth, dHeight))
+    {
+        SDL_FreeSurface(textSurf);
+        return;
+    }
 
     SDL_SetSurfaceBlendMode(textSurf, SDL_BLENDMODE_BLEND);
 
@@ -325,7 +349,7 @@ void TextHelper::RenderTextToTextureBold(i32 xPos, i32 yPos, i32 spriteWidth, i3
         i32 dy[4] = {2, 2, 0, 4};
         for (i32 i = 0; i < 4; i++)
         {
-            dstRect = {xPos * 2 + dx[i], dy[i], textSurf->w, textSurf->h};
+            dstRect = {xPos * 2 + dx[i], topPad + dy[i], textSurf->w, textSurf->h};
             SDL_BlitSurface(textSurf, NULL, textHelper.buffer, &dstRect);
         }
     }
@@ -335,7 +359,7 @@ void TextHelper::RenderTextToTextureBold(i32 xPos, i32 yPos, i32 spriteWidth, i3
         i32 dy[4] = {2, 2, 1, 3};
         for (i32 i = 0; i < 4; i++)
         {
-            dstRect = {xPos * 2 + dx[i], dy[i], textSurf->w, textSurf->h};
+            dstRect = {xPos * 2 + dx[i], topPad + dy[i], textSurf->w, textSurf->h};
             SDL_BlitSurface(textSurf, NULL, textHelper.buffer, &dstRect);
         }
     }
@@ -344,15 +368,79 @@ void TextHelper::RenderTextToTextureBold(i32 xPos, i32 yPos, i32 spriteWidth, i3
     u8 g = (textColor >> 8) & 0xFF;
     u8 b_col = textColor & 0xFF;
     SDL_SetSurfaceColorMod(textSurf, r, g, b_col);
-    dstRect = {xPos * 2 + 2, 2, textSurf->w, textSurf->h};
+    dstRect = {xPos * 2 + 2, topPad, textSurf->w, textSurf->h};
     SDL_BlitSurface(textSurf, NULL, textHelper.buffer, &dstRect);
 
     SDL_FreeSurface(textSurf);
 
-    textHelper.InvertAlpha(0, 0, spriteWidth << 1, fontHeight * 2 + 6,
-                           (u32)(outlineType == 0xffffffff));
-    textHelper.CopyTextToTexture(yPos, spriteWidth, spriteHeight, fontHeight, fontWidth,
-                                 outTexture);
+    // The old blit cropped to the top 30 rows of a 36-row buffer while Noto's
+    // 28 px line box is 41 px tall, cutting off descenders and the lower half of
+    // glyphs. Find the painted glyph box and scale the full box into the 17-row
+    // text slot at half resolution (matching the horizontal 2x -> 1x scale).
+    i32 bboxTop = dHeight;
+    i32 bboxBottom = -1;
+    if (SDL_LockSurface(textHelper.buffer) == 0)
+    {
+        u8 *pixels = (u8 *)textHelper.buffer->pixels;
+        i32 pitch = textHelper.buffer->pitch;
+        for (i32 y = 0; y < dHeight; y++)
+        {
+            u8 *row = pixels + y * pitch;
+            for (i32 x = 0; x < dWidth; x++)
+            {
+                if (row[x * 4 + 3] != 0)
+                {
+                    if (y < bboxTop)
+                    {
+                        bboxTop = y;
+                    }
+                    if (y > bboxBottom)
+                    {
+                        bboxBottom = y;
+                    }
+                    break;
+                }
+            }
+        }
+        SDL_UnlockSurface(textHelper.buffer);
+    }
+
+    i32 dstRows = (fontWidth > 0 ? fontWidth : 15) + 2;
+    i32 srcHeight = dstRows * 2;
+    i32 srcY = 0;
+    if (bboxBottom >= bboxTop)
+    {
+        i32 contentHeight = bboxBottom - bboxTop + 1;
+        if (contentHeight > srcHeight)
+        {
+            srcHeight = contentHeight;
+        }
+        i32 center = (bboxTop + bboxBottom + 1) / 2;
+        srcY = center - srcHeight / 2;
+    }
+    else
+    {
+        srcY = (dHeight - srcHeight) / 2;
+    }
+    if (srcHeight > dHeight)
+    {
+        srcHeight = dHeight;
+    }
+    if (srcY < 0)
+    {
+        srcY = 0;
+    }
+    if (srcY + srcHeight > dHeight)
+    {
+        srcY = dHeight - srcHeight;
+    }
+    if (srcY < 0)
+    {
+        srcY = 0;
+    }
+
+    textHelper.InvertAlpha(0, 0, dWidth, dHeight, (u32)(outlineType == 0xffffffff));
+    textHelper.CopyTextToTexture(yPos, spriteWidth, srcY, srcHeight, dstRows, outTexture);
 }
 
 i32 TextHelper::GetLogicalStringWidth(const char *str)

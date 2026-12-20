@@ -15,8 +15,8 @@ struct TextHelper
     bool AllocateBuffer(i32 width, i32 height);
     bool ReleaseBuffer();
     bool InvertAlpha(i32 x, i32 y, i32 spriteWidth, i32 fontHeight, i32 param5);
-    bool CopyTextToTexture(i32 yPos, i32 spriteWidth, i32 spriteHeight, i32 fontHeight,
-                           i32 fontWidth, GfxTextureHandle outTexture);
+    bool CopyTextToTexture(i32 yPos, i32 spriteWidth, i32 srcY, i32 srcHeight, i32 dstHeight,
+                           GfxTextureHandle outTexture);
 
     static ZunResult CreateTextBuffer();
     static void ReleaseTextBuffer();

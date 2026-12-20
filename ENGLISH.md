@@ -1,4 +1,4 @@
-# TH07 English translation (branch `english`, release 2.0)
+# TH07 English translation (branch `english`, release 2.1)
 
 This branch brings the Touhou Patch Center English TH07 translation to the
 native H700 port without requiring thcrap at runtime. It is based on the
@@ -24,10 +24,13 @@ english/ui.dat              Menu, option, key-config, bomb, stats and result lab
 - `FileSystem::OpenFile` checks `english/<path>` (and a basename fallback)
   before opening archive entries, so messages, endings, Music Room comments
   and standalone images are replaced without modifying `th07.dat`.
-- `AnmManager::LoadAnm` copies translated PNG pixels into the matching embedded
-  ANM texture at the original texture dimensions (matching thcrap's overwrite
-  behaviour for those UI/text textures), while sprite boundaries stay from the
-  original ANM.
+- `AnmManager::LoadAnm` alpha-blends the translated PNG overlay onto the matching
+  embedded ANM texture at the original texture dimensions, keeping sprite boundaries
+  from the original ANM. The embedded background artwork (including character
+  portraits on the selection screens) stays visible under transparent pixels of the
+  translated PNG, and the original Japanese text remains visible underneath the
+  English overlay. Starting with 2.1 this overlay method is used instead of the 2.0
+  pixel-overwrite pass, which had erased the selection-screen characters.
 - `EclManager::BeginSpellcard` keeps the decrypted Japanese name in the saved
   `Catk` record for score.dat/replay compatibility, but displays the English
   name from `spells.dat` on the boss bar and Result screen. Bomb names, menu
@@ -56,10 +59,10 @@ python3 tools/th07_english.py \
 ```
 
 `--patch-dir` is a snapshot of `thpatch/lang_en` containing `th07/`,
-`stringdefs.js` and `themes.js`. The 2.0 release tree was generated on
-2026-12-19 from `https://srv.thpatch.net/lang_en/` (`th07/` plus
-`stringdefs.js` and `themes.js`); the snapshot has 52 files and its own
-`SHA256SUMS.txt` in the build environment.
+`stringdefs.js` and `themes.js`. The 2.1 release uses the same generated files
+first produced for 2.0 on 2026-12-19 from `https://srv.thpatch.net/lang_en/`
+(`th07/` plus `stringdefs.js` and `themes.js`); the snapshot has 52 files and its
+own `SHA256SUMS.txt` in the build environment.
 
 What the generator does:
 
@@ -86,14 +89,24 @@ focused).
 
 ## Current status and limits
 
-- Native Xvfb/Mesa GLES smoke checks confirmed the English title/main menu,
-  Options descriptions, Music Room titles/comments and Stage 1 startup. Device
-  validation of the 2.0 English build is pending.
+- **2.1 fix history:** device testing of 2.0 reported (1) missing selection-screen
+  characters because the 2.0 overwrite pass removed embedded background artwork, and
+  (2) vertically clipped dialogue glyphs because `TextHelper` copied only the top
+  30 rows of the 36-row temporary buffer while Noto's 28 px line box and outline span
+  about 40+ rows. 2.1 restores alpha-overlay rendering (characters visible; original
+  Japanese text remains overlapped, as requested) and makes `TextHelper` find the
+  painted glyph bounding box and scale the full glyph box (including outline) into
+  the 17-row text slot. `CopyTextToTexture` now uploads all 17 rows of the slot with
+  matching horizontal/vertical scale. Native Xvfb/Mesa GLES checks of 2.1 confirmed
+  the selection characters are back and menu/dialogue text keeps full descenders and
+  outlines; **2.1 device validation is pending**.
 - The optional custom boss-title sprites `ti_bossname.png`/`ti_bosstitle.png`
   are included in the tree but not wired into `text.anm`; boss names and titles
   are still translated in dialogue and the plaintext spell/result display.
 - The port draws text with bundled Noto Sans JP rather than Aroania; long
-  English stats/result labels may be tight or slightly misaligned.
+  English stats/result labels may be tight or slightly misaligned. On image overlays
+  the original Japanese text remains visible behind the English text (kept
+  intentionally so original characters/background artwork are preserved).
 - A handful of stylistic fullwidth labels (for example
   `ＥＮＤＩＮＧ　Ｎｏ．４`) are preserved from `lang_en` endings.
 - Ending text buffers were enlarged and bounded for English lines.

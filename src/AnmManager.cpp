@@ -239,30 +239,14 @@ static ZunResult LoadEnglishEmbeddedTexture(AnmManager *manager, u32 textureIdx,
         return ZUN_ERROR;
     }
 
-    // Replace the translated region pixel-for-pixel (including alpha), matching
-    // thcrap's overwrite blit for TH07's UI/text textures. Alpha blending here
-    // would leave the original Japanese glyphs visible under transparent pixels.
-    i32 copyWidth = overrideRGBA->w < base->w ? overrideRGBA->w : base->w;
-    i32 copyHeight = overrideRGBA->h < base->h ? overrideRGBA->h : base->h;
-    bool baseLocked = SDL_LockSurface(base) == 0;
-    bool overrideLocked = SDL_LockSurface(overrideRGBA) == 0;
-    if (baseLocked && overrideLocked)
-    {
-        for (i32 y = 0; y < copyHeight; y++)
-        {
-            memcpy((u8 *)base->pixels + y * base->pitch,
-                   (u8 *)overrideRGBA->pixels + y * overrideRGBA->pitch,
-                   (size_t)copyWidth * 4);
-        }
-    }
-    if (overrideLocked)
-    {
-        SDL_UnlockSurface(overrideRGBA);
-    }
-    if (baseLocked)
-    {
-        SDL_UnlockSurface(base);
-    }
+    // Blend the translated overlay onto the embedded original. The original
+    // background artwork (e.g. character portraits on the selection screens)
+    // remains visible under transparent pixels of the translated PNG; Japanese
+    // text in the original texture stays underneath and is overlapped by the
+    // English text.
+    SDL_SetSurfaceBlendMode(overrideRGBA, SDL_BLENDMODE_BLEND);
+    SDL_Rect dstRect = {0, 0, overrideRGBA->w, overrideRGBA->h};
+    SDL_BlitSurface(overrideRGBA, NULL, base, &dstRect);
     SDL_FreeSurface(overrideRGBA);
 
     manager->ReleaseTexture((i32)textureIdx);

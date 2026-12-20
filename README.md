@@ -3,7 +3,7 @@
 A cross-platform port of 東方妖々夢 ～ Perfect Cherry Blossom 1.00b using SDL2 and
 OpenGL ES 3, based on the upstream `portable` branch of
 [some100/th07](https://github.com/some100/th07). This repository is the **H700 port**
-branch (`english`, release `v2.0`), based on the hardware-validated `h700-port`
+branch (`english`, release `v2.1`), based on the hardware-validated `h700-port`
 release `v1.0` with an optional THPatch English translation layer.
 
 The upstream base is `portable` commit `13fca73f728f8c9dfa8cb86786d267ba326324e3`.
@@ -48,14 +48,17 @@ into the H700 port (see below).
     `ma_device` is uninitialised. (The upstream commit removed the engine cleanup to
     avoid a use-after-free; this port keeps the cleanup in the correct order.)
 - Removed the unused `src/Viewport.hpp`.
-- **Optional English translation layer (2.0).** An `english/` directory overrides
+- **Optional English translation layer (2.1).** An `english/` directory overrides
   messages, endings, Music Room comments, UI/stage images, spell-card names and
   menu/result labels with the Touhou Patch Center `lang_en` TH07 translation, with no
   thcrap runtime dependency. `FileSystem::OpenFile`, `AnmManager::LoadAnm`,
   `EnglishTranslation`, and the menu/result/spell/Music Room call sites implement the
   override loader; `tools/th07_english.py` generates the tree from the user's own
-  `th07.dat`. Removing `english/` restores the Japanese 1.0 behavior. See
-  [ENGLISH.md](ENGLISH.md).
+  `th07.dat`. Translated ANM textures are alpha-blended over the embedded original
+  so selection-screen characters/backgrounds remain visible (original Japanese text
+  remains overlapped). `TextHelper` fits the complete glyph box, including outline,
+  into the 17-row text slot to fix vertical clipping. Removing `english/` restores the
+  Japanese 1.0 behavior. See [ENGLISH.md](ENGLISH.md).
 
 ## Release status and validation
 
@@ -64,19 +67,27 @@ Version 1.0 (`h700-port`, Japanese) was hardware-validated on an RG35XX H (BaseO
 input, pause/gameplay and clean exit saving `th07.cfg`/`score.dat`/`log.txt` worked, and
 no snapshot BMPs were created with Back mapped to Escape.
 
-Version 2.0 (`english`) adds the optional English translation layer. Its aarch64 binary
-is:
+Version 2.1 (`english`) is the current English release. It fixes two issues found in
+2.0 during device testing: selection-menu characters had disappeared because 2.0
+overwrote embedded ANM pixels instead of alpha-blending the translated overlay, and
+dialogue glyphs were cut off vertically because `TextHelper` copied only the top 30
+rows of its temporary buffer while Noto's 28 px line box spans 40+ rows. 2.1 blends
+translated PNG overlays over the original texture (characters/backgrounds visible;
+original Japanese text remains overlapped, as requested) and scales the full painted
+glyph box into the 17-row text slot.
 
-- `th07.aarch64`: 3,095,488 bytes, ELF64 AArch64 PIE, max `GLIBC_2.34`,
-  SHA-256 `e62347d009b3357d4581b4b15b6046261e36b6a3483a3d059d0742f4147a0414`
+Its aarch64 binary is:
+
+- `th07.aarch64`: 3,091,224 bytes, ELF64 AArch64 PIE, max `GLIBC_2.34`,
+  SHA-256 `181eabe6410a7e9008458b8df85ad951b692a46ba88900e0ad8f99ec4ed0af08`
 - Dependencies: `libSDL2-2.0.so.0`, `libSDL2_image-2.0.so.0`, `libSDL2_ttf-2.0.so.0`,
   `libGLESv2.so.2`, `libm.so.6`, `libc.so.6` (C++ runtime linked statically)
 
-Native Xvfb/Mesa GLES checks of the English build confirmed the translated title/main
-menu, Options descriptions, Music Room titles/comments and Stage 1 startup. **2.0 device
-validation is pending.** The muOS/Knulli package uses the bundled KMSDRM/Wayland SDL2
-stack and is not device-validated. Native tests also cover the GL init failure path,
-720×480 / 720×720 letterboxing and missing-data startup.
+Native Xvfb/Mesa GLES checks of 2.1 confirmed the selection-menu characters are back
+and menu/dialogue text renders with full descenders/outlines; **2.1 device validation
+is pending**. The muOS/Knulli package uses the bundled KMSDRM/Wayland SDL2 stack and
+is not device-validated. Native tests also cover the GL init failure path, 720×480 /
+720×720 letterboxing and missing-data startup.
 
 ## Building
 
@@ -137,7 +148,9 @@ These are inherited from the upstream `portable` branch unless noted:
 - MIDI output is a stub; WAV BGM from `thbgm.dat` is supported.
 - 16-bit colour mode is not implemented.
 - The muOS/Knulli package is not device-validated (NextUI/BaseOS is).
-- English translation/visual QA: the 2.0 device validation is pending; long English
+- English translation/visual QA: 2.1 device validation is pending; on image overlays
+  the original Japanese text remains visible behind the English text (kept
+  intentionally so original character/background art is preserved). Long English
   stats/result labels may be tight or slightly misaligned with Noto, optional
   `ti_bossname.png`/`ti_bosstitle.png` sprites are not wired, and a few fullwidth
   ending labels from `lang_en` are preserved. See [ENGLISH.md](ENGLISH.md).
