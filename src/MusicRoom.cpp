@@ -269,11 +269,19 @@ ZunResult MusicRoom::AddedCallback(MusicRoom *arg)
                 }
             }
             charIdx = 0;
-            while (*curChar != '\n' && *curChar != '\r')
+            while (*curChar != '\n' && *curChar != '\r' && charIdx < 65)
             {
                 arg->trackDescriptors[offset].title[charIdx] = *curChar;
                 curChar++;
                 charIdx++;
+                if (((uintptr_t)curChar - (uintptr_t)firstChar) >= g_LastFileSize)
+                {
+                    goto LAB_0043b195;
+                }
+            }
+            while (*curChar != '\n' && *curChar != '\r')
+            {
+                curChar++;
                 if (((uintptr_t)curChar - (uintptr_t)firstChar) >= g_LastFileSize)
                 {
                     goto LAB_0043b195;
@@ -297,11 +305,19 @@ ZunResult MusicRoom::AddedCallback(MusicRoom *arg)
                 memset(arg->trackDescriptors[offset].description[lineIdx], 0,
                        sizeof(arg->trackDescriptors[offset].description[lineIdx]));
                 charIdx = 0;
-                while (*curChar != '\n' && *curChar != '\r')
+                while (*curChar != '\n' && *curChar != '\r' && charIdx < 65)
                 {
                     arg->trackDescriptors[offset].description[lineIdx][charIdx] = *curChar;
                     curChar++;
                     charIdx++;
+                    if (((uintptr_t)curChar - (uintptr_t)firstChar) >= g_LastFileSize)
+                    {
+                        goto LAB_0043b195;
+                    }
+                }
+                while (*curChar != '\n' && *curChar != '\r')
+                {
+                    curChar++;
                     if (((uintptr_t)curChar - (uintptr_t)firstChar) >= g_LastFileSize)
                     {
                         goto LAB_0043b195;

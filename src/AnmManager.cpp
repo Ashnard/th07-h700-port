@@ -103,59 +103,8 @@ void AnmManager::SetupVertexBuffer()
     g_Quad3DFallback[3].textureUV.y = this->vertexBufferContents[3].textureUV.y;
 }
 
-ZunResult AnmManager::LoadTexture(i32 textureIdx, const char *texturePath, u32 colorKey)
+static SDL_Surface *DecodeEmbeddedToRGBA(ZunImageInfoEmbedded *imageInfo)
 {
-    u8 *srcData;
-
-    ReleaseTexture(textureIdx);
-
-    srcData = FileSystem::OpenFile(texturePath, 1);
-    if (!srcData)
-    {
-        return ZUN_ERROR;
-    }
-
-    SDL_RWops *rw = SDL_RWFromMem(srcData, g_LastFileSize);
-    SDL_Surface *surface = IMG_Load_RW(rw, 1);
-    free(srcData);
-
-    if (!surface)
-    {
-        return ZUN_ERROR;
-    }
-
-    if (colorKey != 0)
-    {
-        SDL_SetColorKey(surface, SDL_TRUE,
-                        SDL_MapRGB(surface->format, (colorKey >> 16) & 0xFF, (colorKey >> 8) & 0xFF,
-                                   colorKey & 0xFF));
-    }
-
-    SDL_Surface *converted = SDL_ConvertSurfaceFormat(surface, SDL_PIXELFORMAT_RGBA32, 0);
-    SDL_FreeSurface(surface);
-
-    this->textures[textureIdx] = g_Supervisor.gfxDevice->CreateTexture();
-    g_Supervisor.gfxDevice->BindTexture(this->textures[textureIdx]);
-    g_Supervisor.gfxDevice->SetTextureImage(converted->w, converted->h, PIXEL_RGBA,
-                                            PIXEL_UNSIGNED_BYTE, converted->pixels);
-
-    this->imageDataArray[textureIdx] = malloc(converted->pitch * converted->h);
-    memcpy(this->imageDataArray[textureIdx], converted->pixels, converted->pitch * converted->h);
-
-    textureWidths[textureIdx] = converted->w;
-    textureHeights[textureIdx] = converted->h;
-    texturePitches[textureIdx] = converted->pitch;
-
-    SDL_FreeSurface(converted);
-    return ZUN_SUCCESS;
-}
-
-ZunResult AnmManager::LoadTextureEmbedded(u32 textureIdx, ZunImageInfoEmbedded *imageInfo)
-{
-    SDL_Surface *surface;
-
-    ReleaseTexture(textureIdx);
-
     u32 bpp = g_TextureBytesPerPixel[imageInfo->format];
     u32 depth = bpp * 8;
     u32 pitch = imageInfo->width * bpp;
@@ -179,38 +128,145 @@ ZunResult AnmManager::LoadTextureEmbedded(u32 textureIdx, ZunImageInfoEmbedded *
         sdlFormat = SDL_PIXELFORMAT_ARGB4444;
         break;
     default:
+        return NULL;
+    }
+
+    SDL_Surface *surface = SDL_CreateRGBSurfaceWithFormatFrom(
+        imageInfo->data, imageInfo->width, imageInfo->height, depth, pitch, sdlFormat);
+    if (!surface)
+    {
+        return NULL;
+    }
+
+    SDL_Surface *converted = SDL_ConvertSurfaceFormat(surface, SDL_PIXELFORMAT_RGBA32, 0);
+    SDL_FreeSurface(surface);
+    return converted;
+}
+
+static ZunResult UploadRGBATexture(AnmManager *manager, u32 textureIdx, SDL_Surface *converted)
+{
+    if (!converted || textureIdx >= MAX_TEXTURES)
+    {
+        if (converted)
+        {
+            SDL_FreeSurface(converted);
+        }
         return ZUN_ERROR;
     }
 
-    surface = SDL_CreateRGBSurfaceWithFormatFrom(imageInfo->data, imageInfo->width,
-                                                 imageInfo->height, depth, pitch, sdlFormat);
+    manager->textures[textureIdx] = g_Supervisor.gfxDevice->CreateTexture();
+    g_Supervisor.gfxDevice->BindTexture(manager->textures[textureIdx]);
+    g_Supervisor.gfxDevice->SetTextureImage(converted->w, converted->h, PIXEL_RGBA,
+                                            PIXEL_UNSIGNED_BYTE, converted->pixels);
+
+    manager->imageDataArray[textureIdx] = malloc(converted->pitch * converted->h);
+    memcpy(manager->imageDataArray[textureIdx], converted->pixels, converted->pitch * converted->h);
+
+    manager->textureWidths[textureIdx] = converted->w;
+    manager->textureHeights[textureIdx] = converted->h;
+    manager->texturePitches[textureIdx] = converted->pitch;
+
+    SDL_FreeSurface(converted);
+    return ZUN_SUCCESS;
+}
+
+ZunResult AnmManager::LoadTexture(i32 textureIdx, const char *texturePath, u32 colorKey)
+{
+    ReleaseTexture(textureIdx);
+
+    u8 *srcData = FileSystem::OpenEnglishFile(texturePath);
+    if (!srcData)
+    {
+        srcData = FileSystem::OpenFile(texturePath, 1);
+    }
+    if (!srcData)
+    {
+        return ZUN_ERROR;
+    }
+
+    SDL_RWops *rw = SDL_RWFromMem(srcData, g_LastFileSize);
+    SDL_Surface *surface = IMG_Load_RW(rw, 1);
+    free(srcData);
+
     if (!surface)
     {
         return ZUN_ERROR;
     }
 
+    if (colorKey != 0)
+    {
+        SDL_SetColorKey(surface, SDL_TRUE,
+                        SDL_MapRGB(surface->format, (colorKey >> 16) & 0xFF, (colorKey >> 8) & 0xFF,
+                                   colorKey & 0xFF));
+    }
+
     SDL_Surface *converted = SDL_ConvertSurfaceFormat(surface, SDL_PIXELFORMAT_RGBA32, 0);
     SDL_FreeSurface(surface);
+    return UploadRGBATexture(this, (u32)textureIdx, converted);
+}
 
-    if (!converted)
+ZunResult AnmManager::LoadTextureEmbedded(u32 textureIdx, ZunImageInfoEmbedded *imageInfo)
+{
+    ReleaseTexture(textureIdx);
+    return UploadRGBATexture(this, textureIdx, DecodeEmbeddedToRGBA(imageInfo));
+}
+
+static ZunResult LoadEnglishEmbeddedTexture(AnmManager *manager, u32 textureIdx,
+                                             ZunImageInfoEmbedded *imageInfo, u8 *overrideData)
+{
+    SDL_Surface *base = DecodeEmbeddedToRGBA(imageInfo);
+    if (!base)
     {
+        free(overrideData);
         return ZUN_ERROR;
     }
 
-    this->textures[textureIdx] = g_Supervisor.gfxDevice->CreateTexture();
-    g_Supervisor.gfxDevice->BindTexture(this->textures[textureIdx]);
-    g_Supervisor.gfxDevice->SetTextureImage(converted->w, converted->h, PIXEL_RGBA,
-                                            PIXEL_UNSIGNED_BYTE, converted->pixels);
+    SDL_RWops *rw = SDL_RWFromMem(overrideData, g_LastFileSize);
+    SDL_Surface *overrideSurface = IMG_Load_RW(rw, 1);
+    free(overrideData);
+    if (!overrideSurface)
+    {
+        SDL_FreeSurface(base);
+        return ZUN_ERROR;
+    }
 
-    this->imageDataArray[textureIdx] = malloc(converted->pitch * converted->h);
-    memcpy(this->imageDataArray[textureIdx], converted->pixels, converted->pitch * converted->h);
+    SDL_Surface *overrideRGBA =
+        SDL_ConvertSurfaceFormat(overrideSurface, SDL_PIXELFORMAT_RGBA32, 0);
+    SDL_FreeSurface(overrideSurface);
+    if (!overrideRGBA)
+    {
+        SDL_FreeSurface(base);
+        return ZUN_ERROR;
+    }
 
-    textureWidths[textureIdx] = converted->w;
-    textureHeights[textureIdx] = converted->h;
-    texturePitches[textureIdx] = converted->pitch;
+    // Replace the translated region pixel-for-pixel (including alpha), matching
+    // thcrap's overwrite blit for TH07's UI/text textures. Alpha blending here
+    // would leave the original Japanese glyphs visible under transparent pixels.
+    i32 copyWidth = overrideRGBA->w < base->w ? overrideRGBA->w : base->w;
+    i32 copyHeight = overrideRGBA->h < base->h ? overrideRGBA->h : base->h;
+    bool baseLocked = SDL_LockSurface(base) == 0;
+    bool overrideLocked = SDL_LockSurface(overrideRGBA) == 0;
+    if (baseLocked && overrideLocked)
+    {
+        for (i32 y = 0; y < copyHeight; y++)
+        {
+            memcpy((u8 *)base->pixels + y * base->pitch,
+                   (u8 *)overrideRGBA->pixels + y * overrideRGBA->pitch,
+                   (size_t)copyWidth * 4);
+        }
+    }
+    if (overrideLocked)
+    {
+        SDL_UnlockSurface(overrideRGBA);
+    }
+    if (baseLocked)
+    {
+        SDL_UnlockSurface(base);
+    }
+    SDL_FreeSurface(overrideRGBA);
 
-    SDL_FreeSurface(converted);
-    return ZUN_SUCCESS;
+    manager->ReleaseTexture((i32)textureIdx);
+    return UploadRGBATexture(manager, textureIdx, base);
 }
 
 ZunResult AnmManager::LoadTextureAlphaChannel(i32 textureIdx, const char *texturePath)
@@ -357,42 +413,83 @@ i32 AnmManager::LoadAnm(i32 textureIdx, AnmRawEntry *rawEntry, i32 spriteIdxOffs
     }
     data->textureIdx = textureIdx;
     data->ownsMemory = ownsMemory;
-    if (!data->hasData)
+    bool usedEnglishOverride = false;
+    if (data->nameOffset != 0)
     {
-        name = (char *)((u8 *)data + data->nameOffset);
-        if (*name == '@')
+        char *overrideName = (char *)((u8 *)data + data->nameOffset);
+        if (overrideName[0] != '@')
         {
-            CreateEmptyTexture(data->textureIdx, data->width, data->height);
-        }
-        else
-        {
-            if (LoadTexture(data->textureIdx, name, data->format) != ZUN_SUCCESS)
+            u8 *overrideData = FileSystem::OpenEnglishFile(overrideName);
+            if (overrideData != NULL)
             {
-                g_GameErrorContext.Fatal(
-                    "テクスチャ %s が読み込めません。データが失われてるか壊れています\n", name);
-                return ZUN_ERROR;
-            }
-        }
-        if (data->mipmapNameOffset != 0)
-        {
-            name = (char *)((u8 *)data + data->mipmapNameOffset);
-            if (LoadTextureAlphaChannel(data->textureIdx, name) != ZUN_SUCCESS)
-            {
-                g_GameErrorContext.Fatal(
-                    "テクスチャ %s が読み込めません。データが失われてるか壊れています\n", name);
-                return ZUN_ERROR;
+                if (data->hasData)
+                {
+                    if (LoadEnglishEmbeddedTexture(
+                            this, data->textureIdx,
+                            (ZunImageInfoEmbedded *)((u8 *)data + data->textureOffset),
+                            overrideData) != ZUN_SUCCESS)
+                    {
+                        g_GameErrorContext.Fatal(
+                            "テクスチャ %s が読み込めません。データが失われてるか壊れています\n",
+                            overrideName);
+                        return ZUN_ERROR;
+                    }
+                    usedEnglishOverride = true;
+                }
+                else
+                {
+                    free(overrideData);
+                    if (LoadTexture(data->textureIdx, overrideName, data->format) != ZUN_SUCCESS)
+                    {
+                        g_GameErrorContext.Fatal(
+                            "テクスチャ %s が読み込めません。データが失われてるか壊れています\n",
+                            overrideName);
+                        return ZUN_ERROR;
+                    }
+                    usedEnglishOverride = true;
+                }
             }
         }
     }
-    else
+    if (!usedEnglishOverride)
     {
-        if (LoadTextureEmbedded(data->textureIdx,
-                                (ZunImageInfoEmbedded *)((u8 *)data + data->textureOffset)) !=
-            ZUN_SUCCESS)
+        if (!data->hasData)
         {
-            g_GameErrorContext.Fatal(
-                "テクスチャが読み込めません。データが失われてるか壊れています\n");
-            return ZUN_ERROR;
+            name = (char *)((u8 *)data + data->nameOffset);
+            if (*name == '@')
+            {
+                CreateEmptyTexture(data->textureIdx, data->width, data->height);
+            }
+            else
+            {
+                if (LoadTexture(data->textureIdx, name, data->format) != ZUN_SUCCESS)
+                {
+                    g_GameErrorContext.Fatal(
+                        "テクスチャ %s が読み込めません。データが失われてるか壊れています\n", name);
+                    return ZUN_ERROR;
+                }
+            }
+            if (data->mipmapNameOffset != 0)
+            {
+                name = (char *)((u8 *)data + data->mipmapNameOffset);
+                if (LoadTextureAlphaChannel(data->textureIdx, name) != ZUN_SUCCESS)
+                {
+                    g_GameErrorContext.Fatal(
+                        "テクスチャ %s が読み込めません。データが失われてるか壊れています\n", name);
+                    return ZUN_ERROR;
+                }
+            }
+        }
+        else
+        {
+            if (LoadTextureEmbedded(
+                    data->textureIdx,
+                    (ZunImageInfoEmbedded *)((u8 *)data + data->textureOffset)) != ZUN_SUCCESS)
+            {
+                g_GameErrorContext.Fatal(
+                    "テクスチャが読み込めません。データが失われてるか壊れています\n");
+                return ZUN_ERROR;
+            }
         }
     }
     this->textureNames[textureIdx] = (char *)((u8 *)data + data->nameOffset);

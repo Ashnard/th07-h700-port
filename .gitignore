@@ -11,6 +11,11 @@ reccmp-user.yml
 reccmp-build.yml
 reccmp-gui.yml
 scripts/__pycache__/
+tools/__pycache__/
+__pycache__/
 compile_commands.json
 src/th07/i18n.hpp
 src/custom/i18n.hpp
+
+# generated English override tree (release packages ship a pre-generated copy)
+english/

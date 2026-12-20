@@ -1,8 +1,9 @@
 # Building the H700 aarch64 port
 
-This describes the exact build used for `th07.aarch64` in release 1.0 (`h700-port`
-branch, tag `v1.0`). The source archive is generated with `git archive` from the release
-tag and contains no game data or generated build products.
+This describes the exact build used for `th07.aarch64` in release 2.0 (`english`
+branch, tag `v2.0`; based on the hardware-validated `h700-port` release 1.0, tag `v1.0`).
+The source archive is generated with `git archive` from the release tag and contains no
+game data, generated build products or generated `english/` translation tree.
 
 ## Upstream base and port changes
 
@@ -81,9 +82,9 @@ cmake --build build-aarch64 -j"$(nproc)"
 The result is `build-aarch64/th07`. The release packages rename this binary to
 `th07/th07.aarch64` (unchanged, not stripped):
 
-- ELF64 AArch64 PIE, 3,084,112 bytes
-- SHA-256 `c1d3755a0d476ef78738607377b869ca2c21f8c541fe927b61e5a84099d1f9d4`
-- max `GLIBC_2.34`
+- ELF64 AArch64 PIE, 3,095,488 bytes
+- SHA-256 `e62347d009b3357d4581b4b15b6046261e36b6a3483a3d059d0742f4147a0414`
+- max `GLIBC_2.34` (3,084,112 bytes / `c1d3755a...` was the Japanese 1.0 binary)
 - `NEEDED`: `libSDL2_ttf-2.0.so.0`, `libSDL2_image-2.0.so.0`, `libSDL2-2.0.so.0`,
   `libGLESv2.so.2`, `libm.so.6`, `libc.so.6` (and the AArch64 ELF interpreter);
   libstdc++ and libgcc are linked statically via `-static-libstdc++ -static-libgcc`.
@@ -128,11 +129,33 @@ Useful checks (all were run during the 1.0 bring-up):
   letterbox bars at 720×720. The bar pixels are exactly `RGB(0,0,0)`.
 - **Device smoke test:** see Hardware validation below.
 
+## English translation tree (2.0)
+
+The English build adds an optional `english/` override directory; see
+[ENGLISH.md](ENGLISH.md). Generate it from the user's own `th07.dat` and a THPatch
+`lang_en` snapshot (`th07/`, `stringdefs.js`, `themes.js`) with:
+
+```sh
+python3 tools/th07_english.py \
+  --game-dir "/path/to/Touhou 7 - Perfect Cherry Blossom" \
+  --patch-dir "/path/to/th07-lang-en-snapshot" \
+  --out "/path/to/th07/english"
+```
+
+The generator is pure Python 3 (standard library only) and includes a PBG4/LZSS reader
+(`tools/th07_pbg4.py`) so it does not require Touhou Toolkit. The generated tree is
+git-ignored and shipped pre-generated in clean release packages with
+`ENGLISH.md`, `licenses/TH07-English-NOTICE.txt` and
+`licenses/TH07-English-CC-BY-SA-4.0.txt`. If `english/` is absent the binary behaves as
+the Japanese 1.0 build. The build runs no network access and fetches no translation at
+runtime.
+
 ## Runtime libraries and NextUI/muOS packaging
 
 Clean release packages contain the binary, launcher, `th07.ini`, Noto font,
-`BUILDING.md`, package README/metadata, `screenshot.jpg`, licence texts and
-`th07/libs.aarch64/`, with **no game data**.
+`BUILDING.md`, `ENGLISH.md`, the pre-generated `english/` tree, package
+README/metadata, `screenshot.jpg`, licence texts and `th07/libs.aarch64/`, with **no
+game data**.
 
 The clean packages differ only in SDL2:
 
@@ -178,7 +201,7 @@ included both at the package root and inside `th07/` so NextUI's artwork scan ca
 
 ## Hardware validation
 
-Tested on an Anbernic RG35XX H (Allwinner H700, Mali-G31 MP2, 640×480) running
+Release 1.0 (`h700-port`, Japanese) was tested on an Anbernic RG35XX H (Allwinner H700, Mali-G31 MP2, 640×480) running
 BaseOS/NextUI 1.6.0 (glibc 2.35) with the clean NextUI layout, launched from the NextUI
 Ports menu through `PORTS.pak/launch.sh`:
 
@@ -194,13 +217,15 @@ Ports menu through `PORTS.pak/launch.sh`:
   BMPs were generated.
 - The muOS/Knulli clean/test packages use the bundled SDL2 stack and were not
   device-tested in this workspace.
+- Release 2.0 (`english`) has native Xvfb/Mesa GLES smoke checks for the translated
+  title/main menu, Options, Music Room and Stage 1 startup, but **device validation is
+  pending**.
 
 ## Source archive and provenance
 
-The release source archive (`th07-1.0-source.tar.gz`) is `git archive` of the `v1.0`
-tag on branch `h700-port`. It contains the full source, build system, Noto font
-and licence but no game data. The binary code was built from commit `be1e485`; the
-subsequent commits on the way to `v1.0` only update the launcher fallback path and
-documentation/packaging metadata, without changing `src/` or `CMakeLists.txt`. The
+The release source archive (`th07-2.0-source.tar.gz`) is `git archive` of the `v2.0`
+tag on branch `english`. It contains the full source, build system, translation
+generator, Noto font and licence but no game data or generated `english/` tree. The
 exact tag/source commit and hashes are recorded in `licenses/SOURCE.txt`, `VERSION`,
-and `SHA256SUMS.txt` in the release folder.
+and `SHA256SUMS.txt` in the release folder. The Japanese 1.0 release remains in
+`releases/th07-1.0/` from tag `v1.0` (`h700-port`).

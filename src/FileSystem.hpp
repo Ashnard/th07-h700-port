@@ -9,5 +9,6 @@ namespace FileSystem
 {
 ZunBool CheckFileExists(const char *file);
 u8 *OpenFile(const char *filepath, ZunBool isExternalResource);
+u8 *OpenEnglishFile(const char *filepath);
 i32 WriteDataToFile(const char *filename, const void *out, u32 bytesToWrite);
 } // namespace FileSystem

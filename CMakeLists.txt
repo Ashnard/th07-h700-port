@@ -23,6 +23,7 @@ set(SOURCES
     src/EclManager.cpp
     src/EffectManager.cpp
     src/Ending.cpp
+    src/EnglishTranslation.cpp
     src/EnemyEclInstr.cpp
     src/EnemyManager.cpp
     src/FileSystem.cpp

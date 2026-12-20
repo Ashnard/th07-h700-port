@@ -7,6 +7,7 @@
 #include "AsciiManager.hpp"
 #include "EnemyEclInstr.hpp"
 #include "EnemyManager.hpp"
+#include "EnglishTranslation.hpp"
 #include "FileSystem.hpp"
 #include "GameErrorContext.hpp"
 #include "GameManager.hpp"
@@ -645,7 +646,9 @@ void EclManager::BeginSpellcard(Enemy *enemy, EclRawInstr *instr)
     {
         spellcardName[i] = (u8)spellcardName[i] ^ 0xaa;
     }
-    g_Gui.ShowSpellcard(instr->args[0].s[0], spellcardName);
+    const char *spellcardDisplayName =
+        EnglishTranslation::SpellName(instr->args[0].us[1], spellcardName);
+    g_Gui.ShowSpellcard(instr->args[0].s[0], spellcardDisplayName);
     g_BulletManager.RemoveAllBullets(ITEM_STATE_AUTOCOLLECT);
     g_Stage.spellCardState = SPELLCARD_STATE_STARTING;
     g_Stage.ticksSinceSpellcardStarted = 0;

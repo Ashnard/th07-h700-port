@@ -11,6 +11,7 @@
 #include "AsciiManager.hpp"
 #include "Chain.hpp"
 #include "Controller.hpp"
+#include "EnglishTranslation.hpp"
 #include "FileSystem.hpp"
 #include "GameErrorContext.hpp"
 #include "GameManager.hpp"
@@ -198,8 +199,9 @@ u32 MainMenu::OnUpdatePreInput()
         }
         for (i = 0; i < ARRAY_SIZE(g_MainMenuStrings); i++)
         {
-            g_AnmManager->DrawStringFormat2(&this->descriptionVms[i], 0xfff0e0, 0x300000,
-                                            g_MainMenuStrings[i]);
+            g_AnmManager->DrawStringFormat2(
+                &this->descriptionVms[i], 0xfff0e0, 0x300000,
+                EnglishTranslation::Indexed("menu.", i, g_MainMenuStrings[i]));
         }
     case MENU_SUBSTATE_PREINPUT_INPUT: {
         i = MoveCursorVertical(ARRAY_SIZE_SIGNED(g_MainMenuStrings));
@@ -433,8 +435,9 @@ u32 MainMenu::OnUpdateOptionsMenu()
         this->menuSubState = MENU_SUBSTATE_SELECT_INPUT;
         for (i = 0; i < ARRAY_SIZE(g_OptionsStrings); i++)
         {
-            g_AnmManager->DrawStringFormat2(&this->descriptionVms[i], 0xfff0e0, 0x300000,
-                                            g_OptionsStrings[i]);
+            g_AnmManager->DrawStringFormat2(
+                &this->descriptionVms[i], 0xfff0e0, 0x300000,
+                EnglishTranslation::Indexed("option.", i, g_OptionsStrings[i]));
         }
     case MENU_SUBSTATE_SELECT_INPUT:
         break;
@@ -819,8 +822,9 @@ u32 MainMenu::OnUpdateKeyConfig()
         this->menuSubState = MENU_SUBSTATE_SELECT_INPUT;
         for (i = 0; i < ARRAY_SIZE(g_KeyConfigStrings); i++)
         {
-            g_AnmManager->DrawStringFormat2(&this->descriptionVms[i], 0xfff0e0, 0x300000,
-                                            g_KeyConfigStrings[i]);
+            g_AnmManager->DrawStringFormat2(
+                &this->descriptionVms[i], 0xfff0e0, 0x300000,
+                EnglishTranslation::Indexed("key.", i, g_KeyConfigStrings[i]));
         }
     case MENU_SUBSTATE_SELECT_INPUT:
         if (MoveCursorVertical(ARRAY_SIZE_SIGNED(g_KeyConfigStrings)))

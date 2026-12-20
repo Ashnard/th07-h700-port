@@ -155,7 +155,7 @@ ZunResult Ending::ParseEndFile()
     i32 anmScriptIdx;
     i32 i;
     i32 index;
-    char buf[68];
+    char buf[512];
 
     index = 0;
     memset(buf, 0, sizeof(buf));
@@ -371,8 +371,11 @@ ZunResult Ending::ParseEndFile()
             this->timesFileParsed++;
             goto stop;
         default:
-            buf[index] = *this->endFileDataPtr;
-            buf[index + 1] = this->endFileDataPtr[1];
+            if (index + 2 < (i32)sizeof(buf))
+            {
+                buf[index] = *this->endFileDataPtr;
+                buf[index + 1] = this->endFileDataPtr[1];
+            }
             index += 2;
             this->endFileDataPtr = this->endFileDataPtr + 2;
             break;

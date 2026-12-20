@@ -3,7 +3,8 @@
 A cross-platform port of 東方妖々夢 ～ Perfect Cherry Blossom 1.00b using SDL2 and
 OpenGL ES 3, based on the upstream `portable` branch of
 [some100/th07](https://github.com/some100/th07). This repository is the **H700 port**
-branch (`h700-port`, release `v1.0`).
+branch (`english`, release `v2.0`), based on the hardware-validated `h700-port`
+release `v1.0` with an optional THPatch English translation layer.
 
 The upstream base is `portable` commit `13fca73f728f8c9dfa8cb86786d267ba326324e3`.
 Upstream was checked again on 2026-12-19: `portable` had not advanced past that commit,
@@ -47,36 +48,41 @@ into the H700 port (see below).
     `ma_device` is uninitialised. (The upstream commit removed the engine cleanup to
     avoid a use-after-free; this port keeps the cleanup in the correct order.)
 - Removed the unused `src/Viewport.hpp`.
+- **Optional English translation layer (2.0).** An `english/` directory overrides
+  messages, endings, Music Room comments, UI/stage images, spell-card names and
+  menu/result labels with the Touhou Patch Center `lang_en` TH07 translation, with no
+  thcrap runtime dependency. `FileSystem::OpenFile`, `AnmManager::LoadAnm`,
+  `EnglishTranslation`, and the menu/result/spell/Music Room call sites implement the
+  override loader; `tools/th07_english.py` generates the tree from the user's own
+  `th07.dat`. Removing `english/` restores the Japanese 1.0 behavior. See
+  [ENGLISH.md](ENGLISH.md).
 
 ## Release status and validation
 
-Version 1.0 was built from this branch; the tested aarch64 binary is:
+Version 1.0 (`h700-port`, Japanese) was hardware-validated on an RG35XX H (BaseOS/NextUI
+1.6.0, 640×480): title/menus and Stage 1 held ~59 fps, Japanese Noto text, audio, pad
+input, pause/gameplay and clean exit saving `th07.cfg`/`score.dat`/`log.txt` worked, and
+no snapshot BMPs were created with Back mapped to Escape.
 
-- `th07.aarch64`: 3,084,112 bytes, ELF64 AArch64 PIE, max `GLIBC_2.34`,
-  SHA-256 `c1d3755a0d476ef78738607377b869ca2c21f8c541fe927b61e5a84099d1f9d4`
+Version 2.0 (`english`) adds the optional English translation layer. Its aarch64 binary
+is:
+
+- `th07.aarch64`: 3,095,488 bytes, ELF64 AArch64 PIE, max `GLIBC_2.34`,
+  SHA-256 `e62347d009b3357d4581b4b15b6046261e36b6a3483a3d059d0742f4147a0414`
 - Dependencies: `libSDL2-2.0.so.0`, `libSDL2_image-2.0.so.0`, `libSDL2_ttf-2.0.so.0`,
   `libGLESv2.so.2`, `libm.so.6`, `libc.so.6` (C++ runtime linked statically)
 
-Validated on an RG35XX H (Allwinner H700, Mali-G31, 640×480) running BaseOS/NextUI
-1.6.0 through the NextUI Ports launcher:
-
-- booted through the Ports menu to the title screen, difficulty/character/shot menus
-  and Stage 1, holding ~59 fps on the HUD;
-- Japanese text rendered via the bundled Noto fallback (no `msgothic.ttc` present);
-- audio device and `thbgm.dat` opened successfully; controller input, pause and
-  gameplay worked;
-- a clean exit via the exit hotkey wrote `th07.cfg`, saved `score.dat` and flushed
-  `log.txt`;
-- no snapshot BMPs were created while Back/Select was mapped to Escape.
-
-The muOS/Knulli package uses the bundled KMSDRM/Wayland SDL2 stack and was not
-device-validated in this workspace. Native Xvfb tests also covered the GL init failure
-path and 720×480 / 720×720 letterboxing.
+Native Xvfb/Mesa GLES checks of the English build confirmed the translated title/main
+menu, Options descriptions, Music Room titles/comments and Stage 1 startup. **2.0 device
+validation is pending.** The muOS/Knulli package uses the bundled KMSDRM/Wayland SDL2
+stack and is not device-validated. Native tests also cover the GL init failure path,
+720×480 / 720×720 letterboxing and missing-data startup.
 
 ## Building
 
 See [BUILDING.md](BUILDING.md) for dependencies, the exact Ubuntu 22.04 aarch64
-cross-build, runtime library notes, smoke tests and packaging layout.
+cross-build, runtime library notes, smoke tests and packaging layout. See
+[ENGLISH.md](ENGLISH.md) for the translation generator, override format and licensing.
 
 Dependencies at a glance: CMake ≥ 3.20, a C++17 compiler, pkg-config, SDL2 ≥ 2.0.16
 (`SDL_SoftStretchLinear`), SDL2_ttf ≥ 2.0.18 (`TTF_SetFontSize`), SDL2_image,
@@ -93,7 +99,10 @@ Copy your own Japanese Touhou 7 v1.00b data files into the game directory:
 
 Do not copy the original `th07.exe`; the port uses hardcoded v1.00b checksum values for
 replays and scores. `NotoSansJP-Regular.ttf` is bundled; placing a `msgothic.ttc` in the
-game directory makes it take priority.
+game directory makes it take priority. With the release's `english/` directory present
+the game runs in English; delete or rename that directory to restore Japanese text.
+When generating the tree locally, `spells.dat` and `ui.dat` live directly in `english/`
+and messages/endings/images under `english/data/`.
 
 When launched from the game directory the port creates `th07.cfg`, `score.dat` and
 `replay/` as needed. `snapshot/` is only used by TH07's Home-key snapshot feature.
@@ -128,6 +137,10 @@ These are inherited from the upstream `portable` branch unless noted:
 - MIDI output is a stub; WAV BGM from `thbgm.dat` is supported.
 - 16-bit colour mode is not implemented.
 - The muOS/Knulli package is not device-validated (NextUI/BaseOS is).
+- English translation/visual QA: the 2.0 device validation is pending; long English
+  stats/result labels may be tight or slightly misaligned with Noto, optional
+  `ti_bossname.png`/`ti_bosstitle.png` sprites are not wired, and a few fullwidth
+  ending labels from `lang_en` are preserved. See [ENGLISH.md](ENGLISH.md).
 
 ## Credits and licence
 
@@ -138,6 +151,9 @@ These are inherited from the upstream `portable` branch unless noted:
   CC0 1.0 Universal (see `LICENSE`).
 - Noto Sans JP Regular: Google / Adobe, licensed under SIL OFL 1.1 (see
   `NotoSansJP-LICENSE.txt`).
+- English translation and translated images: Touhou Patch Center `thpatch/lang_en`
+  contributors, Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA
+  4.0); see [ENGLISH.md](ENGLISH.md) and the release packages' `licenses/` notices.
 - The earlier [th06](https://github.com/GensokyoClub/th06) and
   [th08](https://github.com/GensokyoClub/th08) decompilations provided shared types,
   naming and the LZSS implementation; see upstream README history.
