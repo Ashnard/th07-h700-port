@@ -82,3 +82,6 @@ the licence notices in `th07/licenses/` when redistributing.
   packages' `licenses/` notices.
 - Noto Sans JP: SIL OFL 1.1 (`NotoSansJP-LICENSE.txt`). Bundled runtime
   libraries retain their own licenses.
+---
+
+*AI disclosure: Parts of this H700 port's code, documentation, and release packaging were developed with assistance from AI coding agents under maintainer review and testing.*
