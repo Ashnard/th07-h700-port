@@ -6,6 +6,12 @@ OpenGL ES 3, based on the upstream `portable` branch of
 branch (`english`, release `v2.3`), based on the hardware-validated `h700-port`
 release `v1.0` with an optional THPatch English translation layer.
 
+Release documentation: [RELEASE.md](RELEASE.md) covers requirements,
+install/update, build/test, release assembly, verification and device-transfer
+steps; [PROGRESS.md](PROGRESS.md) tracks validation history and current status;
+[BUILDING.md](BUILDING.md) and [ENGLISH.md](ENGLISH.md) document the exact build
+and translation layer/generator.
+
 The upstream base is `portable` commit `13fca73f728f8c9dfa8cb86786d267ba326324e3`.
 Upstream was checked again on 2026-12-19: `portable` had not advanced past that commit,
 `main` remains the decompilation branch, and `reallyportable` is the SDL3 / high-refresh
