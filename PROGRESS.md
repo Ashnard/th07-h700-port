@@ -6,8 +6,8 @@
   Earlier English releases `releases/th07-2.0/`, `th07-2.1/`, `th07-2.2/` and
   the Japanese baseline `releases/th07-1.0/` remain unchanged.
 - **Repository:** branch `english`; annotated tag `v2.3`
-  (`11c70e933b67af78ca4873d170fb6030c9dbfd65`, commit
-  `812f415f2309320b41b4455095f2af9cefea41bd`); upstream `some100/th07`
+  (`9b97133959e9002762b2cb54be4dd8512d68d7b1`, commit
+  `6e286ed4ad401dd7efe2040c42c476de0e94e727`); upstream `some100/th07`
   `portable` base commit `13fca73f728f8c9dfa8cb86786d267ba326324e3`. The frozen
   Japanese 1.0 baseline is tag `v1.0` on `h700-port`.
 - **Source archive:** `th07-2.3-source.tar.gz` from tag `v2.3` (105 tar entries
