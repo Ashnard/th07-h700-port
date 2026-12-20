@@ -6,11 +6,51 @@ OpenGL ES 3, based on the upstream `portable` branch of
 branch (`english`, release `v2.3`), based on the hardware-validated `h700-port`
 release `v1.0` with an optional THPatch English translation layer.
 
-Release documentation: [RELEASE.md](RELEASE.md) covers requirements,
-install/update, build/test, release assembly, verification and device-transfer
-steps; [PROGRESS.md](PROGRESS.md) tracks validation history and current status;
-[BUILDING.md](BUILDING.md) and [ENGLISH.md](ENGLISH.md) document the exact build
-and translation layer/generator.
+## What you need to bring
+
+- Your own Japanese **Touhou 7 v1.00b** game data: copy `th07.dat` and
+  `thbgm.dat` into the `th07/` game folder.
+- Do **not** copy the original `th07.exe`; it is not needed (the port uses
+  hardcoded v1.00b checksum values for replays and scores).
+- Use the clean package for your platform: `th07-nextui.zip` (NextUI / BaseOS)
+  or `th07-muos.zip` (muOS / Knulli). Clean packages do **not** include game
+  data, music or MS Gothic. Internal `*-test.zip` packages are local-only test
+  builds and are not distributed.
+- Bundled font: `NotoSansJP-Regular.ttf` (SIL OFL 1.1). An optional
+  `msgothic.ttc` placed in the game folder takes priority for the Japanese path.
+  No Fontconfig runtime library is required.
+
+English is enabled by the bundled `english/` folder in the clean package. Delete
+or rename `th07/english/` to play with the original Japanese text/resources; no
+rebuild is needed and no thcrap runtime is required. Keep the licence notices in
+`th07/licenses/` when redistributing.
+
+## Setup on NextUI / BaseOS
+
+1. Download the clean **`th07-nextui.zip`** package.
+2. Extract `Touhou 7.sh` and the `th07/` folder into
+   `Roms/Ports (PORTS)/.ports/` (giving `.ports/Touhou 7.sh` and
+   `.ports/th07/`).
+3. Copy `Touhou 7.sh` to `Roms/Ports (PORTS)/Touhou 7.sh` so it appears in the
+   Ports menu.
+4. Copy your own Japanese v1.00b `th07.dat` and `thbgm.dat` into
+   `Roms/Ports (PORTS)/.ports/th07/`.
+5. Launch **Touhou 7** from the Ports menu. Keep `english/` for English or
+   delete/rename it for Japanese.
+
+## Setup on muOS / Knulli
+
+1. Download the clean **`th07-muos.zip`** package (bundles the KMSDRM/Wayland
+   SDL2 stack).
+2. Copy `Touhou 7.sh` to `/roms/ports/`.
+3. Copy the contents of `th07/` into `/roms/ports/th07/`.
+4. Copy `th07.dat` and `thbgm.dat` into `/roms/ports/th07/`.
+5. Launch **Touhou 7** from the Ports menu. The muOS/Knulli package is not
+   device-validated; delete/rename `th07/english/` for Japanese.
+
+More documentation: [RELEASE.md](RELEASE.md) (release notes/changelog),
+[PROGRESS.md](PROGRESS.md) (validation history), [BUILDING.md](BUILDING.md)
+(build steps), [ENGLISH.md](ENGLISH.md) (translation layer/generator).
 
 The upstream base is `portable` commit `13fca73f728f8c9dfa8cb86786d267ba326324e3`.
 Upstream was checked again on 2026-12-19: `portable` had not advanced past that commit,
