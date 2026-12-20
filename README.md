@@ -9,8 +9,9 @@ release `v1.0` with an optional THPatch English translation layer.
 The upstream base is `portable` commit `13fca73f728f8c9dfa8cb86786d267ba326324e3`.
 Upstream was checked again on 2026-12-19: `portable` had not advanced past that commit,
 `main` remains the decompilation branch, and `reallyportable` is the SDL3 / high-refresh
-branch. Two relevant cleanup fixes from `reallyportable` (`7f16bd4`) were backported
-into the H700 port (see below).
+branch; it targets SDL3 (plus touch and high-refresh modes), which NextUI/PortMaster
+do not provide, so `portable` remains the H700 base. Two relevant cleanup fixes from
+`reallyportable` (`7f16bd4`) were backported into the H700 port (see below).
 
 ## H700 changes on top of upstream portable
 

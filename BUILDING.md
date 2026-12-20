@@ -1,7 +1,7 @@
 # Building the H700 aarch64 port
 
-This describes the exact build used for `th07.aarch64` in release 2.1 (`english`
-branch, tag `v2.1`; based on the hardware-validated `h700-port` release 1.0, tag `v1.0`).
+This describes the exact build used for `th07.aarch64` in release 2.2 (`english`
+branch, tag `v2.2`; based on the hardware-validated `h700-port` release 1.0, tag `v1.0`).
 The source archive is generated with `git archive` from the release tag and contains no
 game data, generated build products or generated `english/` translation tree.
 
@@ -30,6 +30,10 @@ The CMake build requires:
 | SDL2_ttf | ≥ 2.0.18 (`TTF_SetFontSize`) | 2.0.18 dev headers; runtime 2.22.0 in the bundled stack |
 | SDL2_image | supported by the link API | 2.0.5 dev headers; runtime 2.8.2 in the bundled stack |
 | OpenGL ES | 3.0+ headers and `libGLESv2` (`glesv2.pc`) | Mesa glesv2.pc 3.2; Mali GLES 3.2 on device |
+
+The build uses pkg-config for GLES (`pkg_check_modules(GLES REQUIRED IMPORTED_TARGET
+glesv2)`), because CMake 3.22 (Ubuntu 22.04) does not implement
+`find_package(OpenGL COMPONENTS GLES3)`.
 
 `SDL_ResetKeyboard` was added in SDL 2.24, so `src/Controller.cpp` guards that call with
 `SDL_VERSION_ATLEAST(2, 24, 0)` and builds cleanly against the 2.0.20 headers shipped by
@@ -101,6 +105,12 @@ aarch64-linux-gnu-objdump -T build-aarch64/th07 | grep -o 'GLIBC_[0-9.]*' | sort
 sha256sum build-aarch64/th07
 ```
 
+From the workspace root, `tools/build_th07_aarch64.sh` wraps the same Ubuntu 22.04
+cross-build for Docker
+(`docker run --rm --mount "type=bind,source=$PWD,target=/src" -w /src ubuntu:22.04 bash /src/tools/build_th07_aarch64.sh`,
+output `th07-h700-port/build-aarch64/th07`). The 2026-12-19 release binaries were built
+with the equivalent commands inside the WSL Ubuntu 22.04 distro `h700-build`.
+
 ## Native build and smoke tests
 
 A native build is useful for data/font/GL checks without a device:
@@ -131,7 +141,17 @@ Useful checks (all were run during the 1.0 bring-up):
   letterbox bars at 720×720. The bar pixels are exactly `RGB(0,0,0)`.
 - **Device smoke test:** see Hardware validation below.
 
-## English translation tree (2.1)
+## Audio loop metadata
+
+TH07 does not use `.pos` files. Track loop metadata is `bgm/thbgm.fmt` inside the user's
+`th07.dat` (`name[16] startOffset preloadAllocSize introLength totalLength WAVEFORMATEX`
+per record; 20 records). `SoundPlayer` loads it with `LoadFmt("bgm/thbgm.fmt")` from the
+archive and plays each track from the start through `totalLength`, then repeats from
+`introLength`. Keep `th07.dat` intact: if tracks loop the whole file, first check that
+`bgm/thbgm.fmt` is present and that `th07.dat` matches the Japanese v1.00b data. The
+TH06 `.pos` archive-lookup fix is not needed for TH07.
+
+## English translation tree (2.2)
 
 The English build adds an optional `english/` override directory; see
 [ENGLISH.md](ENGLISH.md). Generate it from the user's own `th07.dat` and a THPatch
@@ -209,7 +229,7 @@ included both at the package root and inside `th07/` so NextUI's artwork scan ca
 
 ## Hardware validation
 
-Release 1.0 (`h700-port`, Japanese) was tested on an Anbernic RG35XX H (Allwinner H700, Mali-G31 MP2, 640×480) running
+Release 1.0 (`h700-port`, Japanese) was tested on an Anbernic RG35XX H (Allwinner H700, 4× Cortex-A53 up to 1.5 GHz, Mali-G31 MP2, 1 GB LPDDR4, 640×480) running
 BaseOS/NextUI 1.6.0 (glibc 2.35) with the clean NextUI layout, launched from the NextUI
 Ports menu through `PORTS.pak/launch.sh`:
 
