@@ -2087,7 +2087,7 @@ stop:
 
 void AnmManager::DrawTextToSprite(u32 spriteDstIdx, i32 x, i32 y, i32 width, i32 height,
                                   i32 fontWidth, i32 fontHeight, u32 textColor, u32 outlineType,
-                                  char *strToPrint, f32 scaleY, f32 scaleX)
+                                  char *strToPrint, f32 scaleY, f32 scaleX, f32 horizontalScale)
 {
     if (fontWidth <= 0)
     {
@@ -2099,7 +2099,23 @@ void AnmManager::DrawTextToSprite(u32 spriteDstIdx, i32 x, i32 y, i32 width, i32
     }
     TextHelper::RenderTextToTextureBold(x, y, width, height, (f32)fontWidth * scaleY,
                                         (f32)fontHeight * scaleX, textColor, outlineType,
-                                        strToPrint, this->textures[spriteDstIdx]);
+                                        strToPrint, this->textures[spriteDstIdx], horizontalScale);
+}
+
+void AnmManager::DrawDialogueText(AnmManager *manager, AnmVm *vm, u32 textColor, u32 outlineType,
+                                  const char *str)
+{
+    i32 fontWidth = vm->fontWidth;
+    // Dialogue text sprites in text.anm are 320 px wide. Noto at 26 px is still
+    // too wide for the longest translated lines, so compress dialogue glyphs
+    // horizontally into that box while keeping the 17 px line height.
+    static const f32 kDialogueHorizontalScale = 0.72f;
+    manager->DrawTextToSprite(vm->sprite->sourceFileIndex, vm->sprite->startPixelInclusive.x,
+                              vm->sprite->startPixelInclusive.y, vm->sprite->textureWidth,
+                              vm->sprite->textureHeight, fontWidth, vm->fontHeight, textColor,
+                              outlineType, const_cast<char *>(str), vm->sprite->cols,
+                              vm->sprite->rows, kDialogueHorizontalScale);
+    vm->visible = 1;
 }
 
 void AnmManager::DrawVmTextFmt(AnmManager *manager, AnmVm *vm, u32 textColor, u32 outlineType,

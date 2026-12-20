@@ -828,9 +828,9 @@ ZunResult GuiImpl::RunMsg()
             args = &this->msg.curInstr->args;
             if (args->dialogue.textLine == 0 && this->msg.dialogueLines[1].anmFileIdx >= 0)
             {
-                AnmManager::DrawVmTextFmt(g_AnmManager, this->msg.dialogueLines + 1,
-                                          this->msg.textColorsA[args->dialogue.textColor],
-                                          this->msg.textColorsB[args->dialogue.textColor], " ");
+                AnmManager::DrawDialogueText(g_AnmManager, this->msg.dialogueLines + 1,
+                                             this->msg.textColorsA[args->dialogue.textColor],
+                                             this->msg.textColorsB[args->dialogue.textColor], " ");
             }
             g_AnmManager->SetAnmIdxAndExecuteScript(
                 &this->msg.dialogueLines[args->dialogue.textLine],
@@ -838,7 +838,7 @@ ZunResult GuiImpl::RunMsg()
             this->msg.dialogueLines[args->dialogue.textLine].fontHeight = (u8)this->msg.fontSize;
             this->msg.dialogueLines[args->dialogue.textLine].fontWidth =
                 this->msg.dialogueLines[args->dialogue.textLine].fontHeight;
-            AnmManager::DrawVmTextFmt(
+            AnmManager::DrawDialogueText(
                 g_AnmManager, &this->msg.dialogueLines[args->dialogue.textLine],
                 this->msg.textColorsA[args->dialogue.textColor],
                 this->msg.textColorsB[args->dialogue.textColor], args->dialogue.text);

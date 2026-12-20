@@ -147,7 +147,9 @@ struct AnmManager
     void DrawStringFormat2(AnmVm *vm, u32 textColor, u32 outlineType, const char *text, ...);
     void DrawTextToSprite(u32 spriteDstIdx, i32 x, i32 y, i32 width, i32 height, i32 fontWidth,
                           i32 fontHeight, u32 textColor, u32 outlineType, char *strToPrint,
-                          f32 scaleY, f32 scaleX);
+                          f32 scaleY, f32 scaleX, f32 horizontalScale = 1.0f);
+    static void DrawDialogueText(AnmManager *manager, AnmVm *vm, u32 textColor, u32 outlineType,
+                                 const char *str);
     ZunResult DrawTriangleStrip(AnmVm *vm, VertexTex1DiffuseXyzrhw *vertices, i32 count);
     static void DrawVmTextFmt(AnmManager *manager, AnmVm *vm, u32 textColor, u32 outlineType,
                               const char *str, ...);

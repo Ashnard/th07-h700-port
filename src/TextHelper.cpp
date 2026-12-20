@@ -2,6 +2,7 @@
 
 #include <SDL2/SDL_surface.h>
 #include <SDL2/SDL_ttf.h>
+#include <cmath>
 
 #include "GameErrorContext.hpp"
 #include "Supervisor.hpp"
@@ -203,7 +204,7 @@ bool TextHelper::CopyTextToTexture(i32 yPos, i32 spriteWidth, i32 srcY, i32 srcH
     SDL_Rect srcRect;
     srcRect.x = 0;
     srcRect.y = srcY;
-    srcRect.w = spriteWidth * 2;
+    srcRect.w = this->width;
     srcRect.h = srcHeight;
     if (srcRect.y < 0)
     {
@@ -270,7 +271,8 @@ void TextHelper::ReleaseTextBuffer()
 
 void TextHelper::RenderTextToTextureBold(i32 xPos, i32 yPos, i32 spriteWidth, i32 spriteHeight,
                                          i32 fontHeight, i32 fontWidth, u32 textColor,
-                                         u32 outlineType, char *string, GfxTextureHandle outTexture)
+                                         u32 outlineType, char *string, GfxTextureHandle outTexture,
+                                         f32 horizontalScale)
 {
     // One step smaller than the old 28 px size: Noto Sans JP at 28 px was wider
     // than the original text boxes and made translated lines spill over the width.
@@ -278,6 +280,10 @@ void TextHelper::RenderTextToTextureBold(i32 xPos, i32 yPos, i32 spriteWidth, i3
     if (fontSize <= 0)
     {
         return;
+    }
+    if (horizontalScale <= 0.0f)
+    {
+        horizontalScale = 1.0f;
     }
 
     if (!g_Font)
@@ -318,11 +324,16 @@ void TextHelper::RenderTextToTextureBold(i32 xPos, i32 yPos, i32 spriteWidth, i3
 
     const i32 topPad = 4;
     const i32 bottomPad = 8;
-    i32 dWidth = spriteWidth * 2;
+    // The text buffer is squared off at 2x horizontal resolution before being
+    // stretched into the sprite. A horizontalScale below 1 uses a wider source
+    // buffer so the glyphs are compressed horizontally in the final texture
+    // (used for dialogue lines, whose sprite is only 320 px wide).
+    i32 dWidth = (i32)ceilf((f32)spriteWidth * 2.0f / horizontalScale);
     i32 dHeight = textSurf->h + topPad + bottomPad;
-    if (dWidth > 1024)
+    const i32 maxBufferWidth = (horizontalScale < 1.0f) ? 2048 : 1024;
+    if (dWidth > maxBufferWidth)
     {
-        dWidth = 1024;
+        dWidth = maxBufferWidth;
     }
     if (dHeight > 128)
     {
@@ -333,7 +344,6 @@ void TextHelper::RenderTextToTextureBold(i32 xPos, i32 yPos, i32 spriteWidth, i3
         SDL_FreeSurface(textSurf);
         return;
     }
-
     TextHelper textHelper;
     if (!textHelper.AllocateBuffer(dWidth, dHeight))
     {
@@ -343,6 +353,7 @@ void TextHelper::RenderTextToTextureBold(i32 xPos, i32 yPos, i32 spriteWidth, i3
 
     SDL_SetSurfaceBlendMode(textSurf, SDL_BLENDMODE_BLEND);
 
+    const i32 xBasePx = (i32)lroundf((f32)xPos * 2.0f / horizontalScale);
     SDL_SetSurfaceColorMod(textSurf, 0, 0, 0);
     SDL_Rect dstRect;
     if (outlineType != 0xffffffff)
@@ -351,7 +362,7 @@ void TextHelper::RenderTextToTextureBold(i32 xPos, i32 yPos, i32 spriteWidth, i3
         i32 dy[4] = {2, 2, 0, 4};
         for (i32 i = 0; i < 4; i++)
         {
-            dstRect = {xPos * 2 + dx[i], topPad + dy[i], textSurf->w, textSurf->h};
+            dstRect = {xBasePx + dx[i], topPad + dy[i], textSurf->w, textSurf->h};
             SDL_BlitSurface(textSurf, NULL, textHelper.buffer, &dstRect);
         }
     }
@@ -361,7 +372,7 @@ void TextHelper::RenderTextToTextureBold(i32 xPos, i32 yPos, i32 spriteWidth, i3
         i32 dy[4] = {2, 2, 1, 3};
         for (i32 i = 0; i < 4; i++)
         {
-            dstRect = {xPos * 2 + dx[i], topPad + dy[i], textSurf->w, textSurf->h};
+            dstRect = {xBasePx + dx[i], topPad + dy[i], textSurf->w, textSurf->h};
             SDL_BlitSurface(textSurf, NULL, textHelper.buffer, &dstRect);
         }
     }
@@ -370,7 +381,7 @@ void TextHelper::RenderTextToTextureBold(i32 xPos, i32 yPos, i32 spriteWidth, i3
     u8 g = (textColor >> 8) & 0xFF;
     u8 b_col = textColor & 0xFF;
     SDL_SetSurfaceColorMod(textSurf, r, g, b_col);
-    dstRect = {xPos * 2 + 2, topPad, textSurf->w, textSurf->h};
+    dstRect = {xBasePx + 2, topPad, textSurf->w, textSurf->h};
     SDL_BlitSurface(textSurf, NULL, textHelper.buffer, &dstRect);
 
     SDL_FreeSurface(textSurf);

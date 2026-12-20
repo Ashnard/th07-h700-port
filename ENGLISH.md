@@ -1,4 +1,4 @@
-# TH07 English translation (branch `english`, release 2.2)
+# TH07 English translation (branch `english`, release 2.3)
 
 This branch brings the Touhou Patch Center English TH07 translation to the
 native H700 port without requiring thcrap at runtime. It is based on the
@@ -59,7 +59,7 @@ python3 tools/th07_english.py \
 ```
 
 `--patch-dir` is a snapshot of `thpatch/lang_en` containing `th07/`,
-`stringdefs.js` and `themes.js`. The 2.2 release uses the same generated files
+`stringdefs.js` and `themes.js`. The 2.3 release uses the same generated files
 first produced for 2.0 on 2026-12-19 from `https://srv.thpatch.net/lang_en/`
 (`th07/` plus `stringdefs.js` and `themes.js`); the snapshot has 52 files and its
 own `SHA256SUMS.txt` in the build environment.
@@ -89,6 +89,16 @@ focused).
 
 ## Current status and limits
 
+- **2.3 fix history:** device testing of 2.2 reported that dialogue text was still
+  wider than the 320 px dialogue text sprite in `text.anm`, cutting off the ends of long
+  translated lines. `GuiImpl::RunMsg` now draws dialogue lines through
+  `AnmManager::DrawDialogueText`, which passes a 0.72 horizontal scale to
+  `TextHelper::RenderTextToTextureBold`. The renderer uses a wider 2x source buffer
+  mapped into the 512 px texture row so glyphs are compressed horizontally while keeping
+  the 26 px Noto size, the 17-row vertical glyph-box fit and the original left edge;
+  non-dialogue UI text keeps its 2.2 rendering. Native Xvfb/Mesa GLES checks of 2.3
+  (audio-isolated) displayed the longest 71-character dialogue line fully inside the
+  320 px box; **2.3 device validation is pending**.
 - **2.2 fix history:** device testing of 2.1 reported (1) text no longer clipped
   vertically but spilling over the horizontal width, and (2) saving a replay after
   dying without continuing crashing back to the UI with glibc
@@ -101,7 +111,8 @@ focused).
   copies use bounded `snprintf` in `ResultScreen.cpp` and
   `ReplayManager::SaveReplay`. Native Xvfb/Mesa GLES checks of 2.2 confirmed narrower
   text and saved `replay/th7_01.rpy` through the full die -> decline continue ->
-  result -> save flow without aborting; **2.2 device validation is pending**.
+  result -> save flow without aborting; device testing of 2.2 then found that
+  dialogue lines still exceeded the 320 px box, fixed in 2.3.
 - **2.1 fix history:** device testing of 2.0 reported (1) missing selection-screen
   characters because the 2.0 overwrite pass removed embedded background artwork, and
   (2) vertically clipped dialogue glyphs because `TextHelper` copied only the top

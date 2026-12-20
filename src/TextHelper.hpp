@@ -22,7 +22,8 @@ struct TextHelper
     static void ReleaseTextBuffer();
     static void RenderTextToTextureBold(i32 xPos, i32 yPos, i32 spriteWidth, i32 spriteHeight,
                                         i32 fontHeight, i32 fontWidth, u32 textColor,
-                                        u32 outlineType, char *string, GfxTextureHandle outTexture);
+                                        u32 outlineType, char *string, GfxTextureHandle outTexture,
+                                        f32 horizontalScale = 1.0f);
     static i32 GetLogicalStringWidth(const char *str);
 
     SDL_Surface *buffer;
