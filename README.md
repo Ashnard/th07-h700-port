@@ -5,6 +5,8 @@ H700 handheld port (`english` branch, release 2.3) for Anbernic H700 devices
 ES 3 port of Touhou 7 v1.00b with an optional native Touhou Patch Center English
 translation layer (no thcrap runtime).
 
+![Touhou 7: Perfect Cherry Blossom running on H700 in English](screenshots/h700-english.jpg)
+
 ## What you need to bring
 
 - Your own Japanese **Touhou 7 v1.00b** game data: copy `th07.dat` and
