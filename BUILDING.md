@@ -199,7 +199,7 @@ Ports menu through `PORTS.pak/launch.sh`:
 
 The release source archive (`th07-1.0-source.tar.gz`) is `git archive` of the `v1.0`
 tag on branch `h700-port`. It contains the full source, build system, Noto font
-and licence but no game data. The binary code was built from commit `be1e485`; the
+and licence but no game data. The binary code was built from commit `800aa90`; the
 subsequent commits on the way to `v1.0` only update the launcher fallback path and
 documentation/packaging metadata, without changing `src/` or `CMakeLists.txt`. The
 exact tag/source commit and hashes are recorded in `licenses/SOURCE.txt`, `VERSION`,
